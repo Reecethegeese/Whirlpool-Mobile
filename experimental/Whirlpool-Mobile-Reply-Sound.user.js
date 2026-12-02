@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Experimental - Reply Sound
-// @version 1.0.0
+// @version 1.1.0
 // @match https://forums.whirlpool.net.au/*
 // @grant none
 // @run-at document-end
@@ -20,6 +20,7 @@
     async function sound(){
         if(playing)return false;
         playing=true;
+        let scheduled=false,master;
         try{
             const Audio=window.AudioContext||window.webkitAudioContext;
             if(!Audio)throw Error('Audio unsupported');
@@ -28,26 +29,44 @@
                 await Promise.race([context.resume(),new Promise((_,reject)=>setTimeout(()=>reject(Error('Audio locked')),800))]);
             }
             if(context.state!=='running')return false;
-            const now=context.currentTime+.035;
-            const master=context.createGain();
-            master.gain.value=.34;
+            const now=context.currentTime+.045;
+            master=context.createGain();
+            master.gain.value=.36;
             master.connect(context.destination);
-            // Original, synthesized descending brass-like sound; no external media.
-            for(const [offset,freq,end,duration] of [[0,233,200,.26],[.35,208,175,.29],[.73,185,82,.72]]){
+            // Original four-note failure sting: low, nasal brass, chromatic descent,
+            // with a long drooping final note and slow, exaggerated mute-like wah.
+            for(const [offset,freq,end,duration] of [[0,196,193,.34],[.43,185,181,.34],[.86,174.6,169,.38],[1.34,164.8,92,1.12]]){
                 const t=now+offset;
-                const o=context.createOscillator(),g=context.createGain(),filter=context.createBiquadFilter();
-                o.type='sawtooth';o.frequency.setValueAtTime(freq,t);
-                o.frequency.exponentialRampToValueAtTime(end,t+duration);
-                filter.type='lowpass';filter.frequency.value=850;filter.Q.value=1;
-                g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.23,t+.035);
+                const g=context.createGain(),filter=context.createBiquadFilter();
+                const o=context.createOscillator(),body=context.createOscillator();
+                const bodyGain=context.createGain();
+                const wobble=context.createOscillator(),wobbleGain=context.createGain();
+                o.type='sawtooth';body.type='triangle';bodyGain.gain.value=.5;
+                for(const voice of [o,body]){
+                    voice.frequency.setValueAtTime(freq,t);
+                    voice.frequency.setValueAtTime(freq,t+duration*.23);
+                    voice.frequency.exponentialRampToValueAtTime(end,t+duration);
+                }
+                body.detune.value=-5;
+                wobble.frequency.value=4.4;wobbleGain.gain.value=8;
+                wobble.connect(wobbleGain);wobbleGain.connect(o.detune);wobbleGain.connect(body.detune);
+                filter.type='lowpass';filter.Q.value=4;
+                filter.frequency.setValueAtTime(430,t);
+                filter.frequency.linearRampToValueAtTime(1050,t+.085);
+                filter.frequency.exponentialRampToValueAtTime(380,t+duration);
+                g.gain.setValueAtTime(.001,t);
+                g.gain.linearRampToValueAtTime(.22,t+.045);
+                g.gain.setValueAtTime(.19,t+duration*.45);
                 g.gain.exponentialRampToValueAtTime(.001,t+duration);
-                o.connect(filter);filter.connect(g);g.connect(master);
-                o.start(t);o.stop(t+duration+.02);
+                o.connect(filter);body.connect(bodyGain);bodyGain.connect(filter);
+                filter.connect(g);g.connect(master);
+                for(const voice of [o,body,wobble]){voice.start(t);voice.stop(t+duration+.02);}
             }
-            setTimeout(()=>{master.disconnect();playing=false;},1600);
+            scheduled=true;
+            setTimeout(()=>{master.disconnect();playing=false;},2650);
             return true;
-        }catch{ return false; }
-        finally{if(!context||context.state!=='running')playing=false;}
+        }catch{master?.disconnect();return false;}
+        finally{if(!scheduled)playing=false;}
     }
     function identity(){
         try{return normal(JSON.parse(localStorage.getItem('wpmPublic_v1:identity'))?.name);}catch{return '';}
@@ -73,7 +92,7 @@
         const me=identity();
         if(!target||!me||!location.pathname.startsWith('/thread/'))return;
         for(const post of document.querySelectorAll('.reply')){
-            if(post.matches('.wpe-block-hidden,.wpe-collapsed')||!post.getClientRects().length)continue;
+            // WP+ hides blocked posts with CSS; inspect their original quote text without revealing them.
             const author=Array.from(post.querySelectorAll('.replyuser a[href],.replyuser-inner a[href]')).find(a=>/\/user\/\d+\/?$/.test(a.pathname));
             if(!author||normal(author.textContent)!==target)continue;
             const quoted=Array.from(post.querySelectorAll('.replytext p.reference')).some(r=>
@@ -111,7 +130,7 @@
         field.autocomplete='off';field.style.cssText='display:block;width:100%;box-sizing:border-box;padding:8px;color:inherit;background:transparent;border:1px solid #8888;border-radius:6px';
         label.append(field);
         const save=document.createElement('button');save.type='button';save.textContent='Save username';
-        const test=document.createElement('button');test.type='button';test.textContent='Test womp womp';
+        const test=document.createElement('button');test.type='button';test.textContent='Test womp womp v1.1';
         test.id='wp-rsound-test';
         status=document.createElement('small');status.textContent=target?'Sound enabled for '+target:'No username set. Test the sound anytime.';
         save.addEventListener('click',()=>{
