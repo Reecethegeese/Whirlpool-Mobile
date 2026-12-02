@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Public Beta
-// @version 1.0.0-beta.1
+// @version 1.0.0-beta.2
 // @match https://forums.whirlpool.net.au/*
 // @grant none
 // @run-at document-start
@@ -1541,6 +1541,7 @@ const icons={
     home:'M3 10 12 3l9 7v10h-6v-6H9v6H3z',
     history:'M3 12a9 9 0 1 1 3 6.7 M3 4v8h8 M12 7v5l3 2',
     mail:'M3 5h18v14H3z M3 6l9 7 9-7',
+    eye:'M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
     settings:'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',
     save:'M6 3h12v18l-6-4-6 4z',
     share:'M12 15V3 M7 8l5-5 5 5 M5 12v9h14v-9',
@@ -2841,6 +2842,9 @@ function renderDashboard(){
     inner.append(head,make('p','Your personal dashboard','wph-sub'));
     const grid=make('div',null,'wph-grid');
     for(const [label,symbol,fn] of [['Recent activity','history',()=>location.assign('/user/'+MY_ID)],['Saved posts','save',showSaved],['Resume reading','book',dashboardResume],['Whims','mail',()=>location.assign(destination(/^(?:whims|private messages)(?:\s*\(\d+\))?$/i,'/forum/1'))]])grid.append(dashboardButton(label,symbol,fn,'wph-tile'));
+    const watched=dashboardButton('Watched Threads','eye',()=>location.assign('/forum/?action=watched'),'wph-tile');
+    watched.classList.add('wph-wide');
+    grid.append(watched);
     inner.append(grid,make('h2','Pinned discussions'));
     const list=make('div',null,'wph-list');
     for(const p of pins()){
@@ -2888,6 +2892,7 @@ html.wph-open #wpe-controls button:not(:last-child){display:none!important}html.
 #wph-dashboard button{font:inherit!important;color:#eee!important;cursor:pointer;border:0!important;text-align:left;margin:0!important;text-decoration:none!important}#wph-dashboard svg{width:24px;height:24px;fill:none;stroke:#d4b477;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #wph-dashboard .wph-icon{display:grid;place-items:center;background:transparent!important;padding:8px!important;min-height:40px}#wph-dashboard .wph-icon span:empty{display:none}
 #wph-dashboard .wph-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#wph-dashboard .wph-tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:15px;min-height:96px;width:100%;background:#202020!important;border-radius:15px!important;padding:15px!important;white-space:normal!important;font:600 16px/1.25 system-ui,sans-serif!important}
+#wph-dashboard .wph-tile.wph-wide{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;min-height:0}
 #wph-dashboard .wph-tile:active,#wph-dashboard .wph-row:active{background:#2c2a25!important}#wph-dashboard .wph-list{display:grid;gap:10px}#wph-dashboard .wph-row{display:flex;align-items:center;gap:3px;background:#202020!important;border-radius:15px!important;padding:12px!important}#wph-dashboard .wph-link{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:#f1f1f1!important;text-decoration:none!important;background:transparent!important}#wph-dashboard .wph-copy{flex:1;min-width:0;overflow-wrap:anywhere}#wph-dashboard strong{display:block;font-weight:600;color:#f1f1f1!important}#wph-dashboard small{display:block;color:#aaa!important;font-size:12px!important;margin-top:4px}#wph-dashboard .wph-unpin{background:transparent!important;font:500 11px system-ui,sans-serif!important;color:#bcbcbc!important;padding:8px 3px!important}#wph-dashboard .wph-empty{color:#aaa!important;padding:15px;margin:0;background:#202020!important;border-radius:15px}
 #wph-dashboard .wph-footer{display:flex;flex-wrap:wrap;gap:10px;border-top:1px solid #393939;margin-top:24px;padding-top:15px}#wph-dashboard .wph-secondary{display:inline-flex;align-items:center;gap:7px;padding:10px!important;border-radius:9px!important;background:#202020!important;font-size:13px!important}#wph-dashboard .wph-secondary svg{width:18px;height:18px}
 html body .wph-pin{display:inline-flex!important;align-items:center;gap:4px;padding:5px 7px!important;margin:2px 3px!important;min-height:28px;vertical-align:middle;background:transparent!important;color:inherit!important;border:1px solid #80808066!important;border-radius:7px!important;font:600 11px system-ui,sans-serif!important;cursor:pointer}.wph-pin svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}html body .wph-pin[aria-pressed=true]{color:#a67d2d!important;border-color:currentColor!important}.wph-pin[aria-pressed=true] svg{fill:#d4b477}.wph-thread-pin{display:flex;justify-content:flex-end;margin:4px 0}#wph-settings{padding:8px;border:1px solid #80808055;border-radius:10px;margin:8px 0}
@@ -3536,7 +3541,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','Whirlpool+ Mobile — Public Beta 1.0'));
+    box.append(make('h2','Whirlpool+ Mobile — Public Beta 2'));
 
     const fields={};
 
@@ -5577,6 +5582,7 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
                 u.searchParams.has('action') || u.searchParams.has('r') || u.hash) return null;
             const label = a.textContent.trim();
             const raw = u.searchParams.get('p');
+            if (raw !== null && !/^\d+$/.test(raw)) return null;
             const p = raw === null ? 1 : Number(raw);
             if (!Number.isSafeInteger(p) || p < 1) return null;
             if (/^\d+$/.test(label) && Number(label) === p) return p;
@@ -5585,19 +5591,7 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
             return null;
         } catch { return null; }
     }
-    // Exact native pagination targets, not surrounding containers.
-    function findGroups() {
-        const replies = document.getElementById('replies');
-        if (!replies) return [];
-        return $$(
-            'ul#head_pagination.pagination,ul#foot_pagination.pagination,' +
-            'ul#top_pagination.pagination,' +
-            '.headbar ul.pagination,.footbar ul.pagination', replies
-        ).filter(group => !group.closest('.reply,.replytext,form,.wpp-native'));
-    }
-    function currentPage(group) {
-        const p = url.searchParams.get('p');
-        if (/^[1-9]\d*$/.test(p || '')) return Number(p);
+    function markedPage(group) {
         for (const e of $$('[aria-current="page"],.current,.selected,.active,.currentpage,.thispage', group)) {
             if (/^\d+$/.test(e.textContent.trim())) return Number(e.textContent.trim());
         }
@@ -5605,14 +5599,14 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
         for (const e of $$('span,strong,b,li,em', group)) {
             if (!e.closest('a') && !e.querySelector('a') && /^[1-9]\d*$/.test(e.textContent.trim())) candidates.add(Number(e.textContent.trim()));
         }
-        if (candidates.size === 1) return [...candidates][0];
-        return !url.search && !url.hash ? 1 : null;
+        return candidates.size === 1 ? [...candidates][0] : null;
     }
     function goToPage(page, links) {
-        const native = links.find(a => pageNumber(a) === page);
+        const native = links.get(page);
         if (native) { location.assign(native.href); return; }
-        const target = new URL(links.find(a => /^\d+$/.test(a.textContent.trim()))?.href || links[0].href);
-        target.hash = ''; target.searchParams.set('p', String(page));
+        const template = Array.from(links.values()).find(a => /^\d+$/.test(a.textContent.trim()));
+        const target = new URL((template || links.values().next().value).href);
+        target.searchParams.set('p', String(page));
         location.assign(target.href);
     }
     function openSlider(current, last, links) {
@@ -5641,17 +5635,7 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
         dialog.addEventListener('close', () => dialog.remove());
         document.body.append(dialog); update(); dialog.showModal();
     }
-    function modernise(group) {
-        if (group.classList.contains('wpp-native') ||
-            group.matches('li,tr,td,th,tbody,thead,table') ||
-            group.parentElement?.matches('ul,ol,table,tbody,thead,tr')) return;
-        const links = $$('a[href]', group).filter(a => pageNumber(a) !== null);
-        if (!links.length) return;
-        const current = currentPage(group);
-        if (!current) return;
-        let last = current;
-        for (const link of links) last = Math.max(last, pageNumber(link));
-        if (last <= 1) return;
+    function modernise(group, current, last, links) {
         const bar = make('div', null, 'wpp-pagination');
         bar.setAttribute('role', 'navigation'); bar.setAttribute('aria-label', 'Thread pages');
         const middle = button(fmt(current) + ' / ' + fmt(last) + ' ▾', 'Jump to page', () => openSlider(current, last, links));
@@ -5665,10 +5649,37 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
         for (const a of $$('a', group)) a.tabIndex = -1;
     }
     function start() {
-        const groups = findGroups();
-        if (!groups.length) return;
+        const replies = document.getElementById('replies');
+        if (!replies) return;
+        const topSelector = 'ul#head_pagination.pagination,ul#top_pagination.pagination,.headbar ul.pagination';
+        const bottomSelector = 'ul#foot_pagination.pagination,.footbar ul.pagination';
+        const nativeGroup = group => !group.closest('.reply,.replytext,form,.wpp-native,#wph-dashboard');
+        const topGroups = $$(topSelector, replies).filter(nativeGroup);
+        const bottomGroups = $$('#foot_pagination,.footbar .pagination').filter(nativeGroup);
+        const groups = [...new Set([...topGroups, ...bottomGroups])];
+        const top = topGroups.find(group => !group.matches(bottomSelector));
+        if (!top || top.parentElement?.matches('ul,ol,table,tbody,thead,tr')) return;
+
+        const p = url.searchParams.get('p');
+        const current = (/^[1-9]\d*$/.test(p || '') ? Number(p) : null) ?? markedPage(top) ??
+            groups.filter(group => group !== top).map(markedPage).find(page => page !== null) ??
+            (!url.search && !url.hash ? 1 : null);
+        if (!Number.isSafeInteger(current) || current < 1) return;
+
+        // The footer can have newer page links than the header.
+        const links = new Map();
+        let last = current;
+        for (const group of groups) {
+            for (const link of $$('a[href]', group)) {
+                const page = pageNumber(link);
+                if (page === null || links.has(page)) continue;
+                links.set(page, link);
+                last = Math.max(last, page);
+            }
+        }
+        if (!links.size || last <= 1) return;
         (document.head || document.documentElement).append(style);
-        groups.forEach(modernise);
+        modernise(top, current, last, links);
     }
     // One pass, after synchronous page-start scripts have run.
     // No timers, observers, load retries or scroll calls.
