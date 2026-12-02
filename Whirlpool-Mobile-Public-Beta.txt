@@ -5653,9 +5653,11 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
         if (!replies) return;
         const topSelector = 'ul#head_pagination.pagination,ul#top_pagination.pagination,.headbar ul.pagination';
         const bottomSelector = 'ul#foot_pagination.pagination,.footbar ul.pagination';
-        const groups = $$(topSelector + ',' + bottomSelector, replies)
-            .filter(group => !group.closest('.reply,.replytext,form,.wpp-native'));
-        const top = groups.find(group => group.matches(topSelector) && !group.matches(bottomSelector));
+        const nativeGroup = group => !group.closest('.reply,.replytext,form,.wpp-native,#wph-dashboard');
+        const topGroups = $$(topSelector, replies).filter(nativeGroup);
+        const bottomGroups = $$('#foot_pagination,.footbar .pagination').filter(nativeGroup);
+        const groups = [...new Set([...topGroups, ...bottomGroups])];
+        const top = topGroups.find(group => !group.matches(bottomSelector));
         if (!top || top.parentElement?.matches('ul,ol,table,tbody,thead,tr')) return;
 
         const p = url.searchParams.get('p');
