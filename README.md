@@ -1,8 +1,18 @@
 # Whirlpool+ Mobile
 
-**Public Beta 2 — v1.0.0-beta.2**
+**Public Beta 3 — v1.0.0-beta.3 (repository build)**
 
 An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver a cleaner, more modern and customisable browsing experience while preserving Whirlpool's core functionality.
+
+## What’s new in Public Beta 3
+
+- Integrated software update checker with a red WP+ notification dot, manual checking, an automatic-check setting and a link to the newer GitHub release.
+- Updated default own-post and favourite border colours and thicknesses; existing saved preferences are retained.
+- Inactive Favourite buttons now use slate grey.
+- Further appearance and pagination refinements.
+- Removed the residual yellow strip when selecting text for the floating quote button.
+- Backup & Restore now offers JSON and TXT export, clipboard copy, file import and pasted-text restore in one dropdown.
+- Original bottom navigation behaviour is unchanged.
 
 ## What’s new in Public Beta 2
 
@@ -66,9 +76,9 @@ An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver
 7. Open Whirlpool Forums.
 8. Enter your Whirlpool username and numeric user ID when prompted.
 
-If you’re upgrading from Public Beta 1, replace the existing script in the same browser profile. Your settings, themes, saved posts and pinned discussions are kept in browser storage. Use only one copy of the script and disable any other Whirlpool+ scripts.
+If you’re upgrading from Public Beta 1 or 2, replace the existing script in the same browser profile. Your settings, themes, saved posts and pinned discussions are kept in browser storage. Use only one copy of the script and disable any other Whirlpool+ scripts.
 
-The [Public Beta 1 release and downloads](https://github.com/Reecethegeese/Whirlpool-Mobile/releases/tag/v1.0.0-beta.1) are still available.
+Published releases and earlier downloads are available on the [GitHub releases page](https://github.com/Reecethegeese/Whirlpool-Mobile/releases).
 
 ### Other Browsers
 
@@ -79,7 +89,7 @@ Compatibility outside Soul Browser has not been fully tested.
 ## Privacy and Security
 
 - No passwords required.
-- No built-in analytics or tracking.
+- No built-in analytics or tracking. The optional update checker contacts the public GitHub Releases API; it does not send your Whirlpool profile or settings.
 - No external libraries required.
 - Preferences, profile details and drafts are stored in your browser.
 - External media loading is optional and contacts external media providers.
