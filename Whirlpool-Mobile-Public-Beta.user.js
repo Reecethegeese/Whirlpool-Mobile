@@ -1,6 +1,8 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Public Beta
-// @version 1.0.0-beta.3
+// @version 1.0.1-beta.1
+// @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/main/Whirlpool-Mobile-Public-Beta.user.js
+// @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/main/Whirlpool-Mobile-Public-Beta.user.js
 // @match https://forums.whirlpool.net.au/*
 // @grant none
 // @run-at document-start
@@ -3534,7 +3536,8 @@ function importExtras(data){
 // ==========================================
 
 // SOFTWARE UPDATES — live GitHub releases only.
-const WP_UPDATE_VERSION='1.0.0-beta.3';
+const WP_UPDATE_VERSION='1.0.1-beta.1';
+const WP_UPDATE_INSTALL='https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/main/Whirlpool-Mobile-Public-Beta.user.js';
 const WP_UPDATE_RELEASE='https://github.com/Reecethegeese/Whirlpool-Mobile/releases/latest';
 const WP_UPDATE_API='https://api.github.com/repos/Reecethegeese/Whirlpool-Mobile/releases?per_page=20';
 // Retain the user's automatic-check preference from the working preview.
@@ -3564,12 +3567,14 @@ function wpUpdateDot(){
 function wpUpdateRender(){
     wpUpdateDot();
     if(!wpUpdateUI)return;
-    const {status,releaseLink,lastChecked,check,toggle}=wpUpdateUI;
+    const {status,releaseLink,installLink,installNote,lastChecked,check,toggle}=wpUpdateUI;
     const available=wpUpdateNewer(wpUpdateCache.version);
     status.textContent=wpUpdateBusy?'Checking for updates…':wpUpdateError||
         (wpUpdateCache.failed?'Last update check failed.':available?'Available version: '+wpUpdateCache.version:
         wpUpdateCache.version?'You are up to date.':'Not checked yet');
     releaseLink.hidden=!available;
+    installLink.hidden=!available;
+    installNote.hidden=installLink.hidden;
     releaseLink.href=available?'https://github.com/Reecethegeese/Whirlpool-Mobile/releases/tag/'+encodeURIComponent(wpUpdateCache.version):WP_UPDATE_RELEASE;
     lastChecked.textContent=wpUpdateCache.checked?'Last checked: '+new Date(wpUpdateCache.checked).toLocaleString():'';
     check.disabled=wpUpdateBusy;
@@ -3607,16 +3612,19 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Public Beta 3'));
+    section.append(make('h3','Software updates'),make('small','Installed: Public Beta 3.1'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
     const releaseLink=make('a','New update available');releaseLink.className='wpu-release-link';releaseLink.href=WP_UPDATE_RELEASE;releaseLink.target='_blank';releaseLink.rel='noopener noreferrer';releaseLink.hidden=true;
+    const installLink=make('a','Install update');
+    installLink.className='wpu-install-link';installLink.href=WP_UPDATE_INSTALL;installLink.target='_blank';installLink.rel='noopener noreferrer';installLink.hidden=true;
+    const installNote=make('small','Opens your browser’s installer. If switching from a manually installed copy, disable that old copy first. Your saved settings remain in this browser.');installNote.hidden=true;
     const row=make('label'),toggle=make('input');toggle.type='checkbox';toggle.checked=wpUpdateCache.auto!==false;
     toggle.addEventListener('change',()=>{wpUpdateCache.auto=toggle.checked;write(WP_UPDATE_KEY,wpUpdateCache);if(toggle.checked)wpUpdateCheck();});
     row.className='wpu-auto';row.append(toggle,make('span','Automatically check for updates'));
-    section.append(status,releaseLink,check,row,lastChecked);
-    wpUpdateUI={status,releaseLink,lastChecked,check,toggle};
+    section.append(status,installLink,installNote,releaseLink,check,row,lastChecked);
+    wpUpdateUI={status,releaseLink,installLink,installNote,lastChecked,check,toggle};
     const style=addStyle('wpu-update-style');style.textContent=`
         .wpu-launch.wpu-new{position:relative!important}
         .wpu-launch.wpu-new::after{content:'';position:absolute;right:5px;top:3px;width:8px;height:8px;border:1px solid white;border-radius:50%;background:#ef4444;pointer-events:none}
@@ -3627,6 +3635,8 @@ function wpUpdateSettings(){
         #wpu-settings small{display:block;margin:5px 0;overflow-wrap:anywhere}
         #wpu-settings .wpu-release-link{display:flex;align-items:center;gap:9px;width:fit-content;margin:12px 0;color:#60a5fa!important;font-size:15px;font-weight:700;text-decoration:underline!important}
         #wpu-settings .wpu-release-link::before{content:'';display:inline-block;flex-shrink:0;width:8px;height:8px;border-radius:50%;background:#ef4444}
+        html body #wpu-settings .wpu-install-link{display:block;box-sizing:border-box;width:100%;margin:12px 0 6px;padding:12px 14px;border:1px solid #1d4ed8;border-radius:9px;background:#2563eb!important;color:#fff!important;text-align:center;font:700 15px/1.3 sans-serif;text-decoration:none!important}
+        html body #wpu-settings .wpu-install-link[hidden]{display:none!important}
         #wpu-settings .wpu-auto{display:flex;align-items:center;gap:8px;margin:12px 0 4px}
     `;
     wpUpdateRender();
@@ -3647,7 +3657,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','Whirlpool+ Mobile — Public Beta 3'),wpUpdateSettings());
+    box.append(make('h2','Whirlpool+ Mobile — Public Beta 3.1'),wpUpdateSettings());
 
     const fields={};
 

@@ -1,6 +1,6 @@
 # Whirlpool+ Mobile
 
-**Public Beta 3 — v1.0.0-beta.3**
+**Public Beta 3.1 — v1.0.1-beta.1**
 
 An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver a cleaner, more modern and customisable browsing experience while preserving Whirlpool's core functionality.
 
@@ -10,11 +10,18 @@ An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver
 
 Open the link in Soul Browser and press **Install**, then refresh Whirlpool. No manual downloading or copying code is required.
 
-Use this same installation URL for future updates. In Soul Browser, reinstalling from the same URL replaces the previous URL-installed copy automatically. Your saved settings are retained in the same browser profile, provided site data is preserved.
+Use the **Install update** button in WP+ → Software updates when a newer release is available, or use this same installation URL for future updates. In Soul Browser, reinstalling from the same URL replaces the previous URL-installed copy automatically. Your saved settings are retained in the same browser profile, provided site data is preserved.
 
 If switching from a manually installed version, disable the old userscript before installing from the link. Once the new installation is working, you can remove the old script. Back up your WP+ settings first if desired.
 
 Other compatible mobile userscript managers, such as Tampermonkey, may also support this installation link. Soul Browser is currently the tested browser. Manual TXT and JS downloads remain available on the [releases page](https://github.com/Reecethegeese/Whirlpool-Mobile/releases/latest).
+
+## What’s new in Public Beta 3.1
+
+- New **Install update** button in the WP+ Software updates section when a newer release is detected.
+- Reuses the permanent installation URL for seamless replacement in Soul Browser. Previously manually installed copies need to be disabled once when switching.
+- Standard update and download metadata for compatible userscript managers (not yet tested outside Soul Browser).
+- Existing settings, features and defaults are unchanged.
 
 ## What’s new in Public Beta 3
 

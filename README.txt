@@ -1,5 +1,13 @@
-WHIRLPOOL+ MOBILE — PUBLIC BETA 3 (v1.0.0-beta.3)
+WHIRLPOOL+ MOBILE — PUBLIC BETA 3.1 (v1.0.1-beta.1)
 Unofficial mobile-only userscript. No affiliation with Whirlpool or other WP+ projects.
+
+WHAT'S NEW IN BETA 3.1
+- New Install update button in the WP+ Software updates section when a newer release is detected.
+- Reuses the permanent installation URL for seamless replacement in Soul Browser. Previously manually installed copies need to be disabled once when switching.
+- Standard update and download metadata for compatible userscript managers (not yet tested outside Soul Browser).
+- Existing settings, features and defaults are unchanged.
+
+ONE-CLICK INSTALLATION: Open https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/main/Whirlpool-Mobile-Public-Beta.user.js in Soul Browser and press Install. Refresh Whirlpool. Future updates can be installed through WP+ or the same URL. Disable any manually installed copy when switching to this method. Preserve site data to retain settings.
 
 WHAT'S NEW IN BETA 3
 - Integrated software update checker with a red WP+ notification dot, manual checking, an automatic-check setting and a link to the newer GitHub release.
@@ -17,7 +25,7 @@ WHAT'S NEW IN BETA 2
 SOUL BROWSER: Extract the TXT file, copy all text into a new userscript. Do not install both file versions. Disable any previous WP+ scripts and separate add-ons while testing, then refresh Whirlpool.
 OTHER MOBILE BROWSERS: Import the .user.js file into a compatible userscript manager. Only mobile/touch browsers are targeted; compatibility is not yet established outside the tested personal edition in Soul Browser.
 
-UPGRADING FROM BETA 1 OR 2: Replace the existing userscript in the same browser profile to keep settings, themes, saved posts and pinned discussions. Published releases are available at https://github.com/Reecethegeese/Whirlpool-Mobile/releases.
+UPGRADING FROM AN EARLIER BETA: Replace the existing userscript in the same browser profile to keep settings, themes, saved posts and pinned discussions. Published releases are available at https://github.com/Reecethegeese/Whirlpool-Mobile/releases.
 
 FIRST RUN: Enter your own username and numeric ID from your Whirlpool profile URL (/user/12345). No password is required. Save and reload. To edit later, WP+ > My posts > Change profile details.
 
@@ -25,4 +33,4 @@ TEST CHECKLIST: Check your own post border, Quoted You label, Recent Activity op
 
 PRIVACY: No hardcoded personal accounts or default user lists. Profile details and settings are stored in browser site storage, not a private vault; other scripts on the same origin may be able to access them. No added telemetry or central server. Optional update checks contact the public GitHub Releases API without sending your Whirlpool profile or settings. Existing external media features may contact external hosts if used. Sharing a script cannot guarantee anonymous distribution. Only distribute the clean files, not your backup or screenshots with personal details.
 
-VALIDATION: Beta 3 passes JavaScript syntax validation. Test installation, backup/restore, update checking and signed-in use on your mobile browser. This is a public beta.
+VALIDATION: Beta 3.1 passes JavaScript syntax validation. Test installation, backup/restore, update checking and signed-in use on your mobile browser. This is a public beta.
