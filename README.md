@@ -1,8 +1,20 @@
 # Whirlpool+ Mobile
 
-**Public Beta 3 — v1.0.0-beta.3 (repository build)**
+**Public Beta 3 — v1.0.0-beta.3**
 
 An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver a cleaner, more modern and customisable browsing experience while preserving Whirlpool's core functionality.
+
+## 🚀 One-click installation
+
+**[Install Whirlpool+ Mobile](https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/main/Whirlpool-Mobile-Public-Beta.user.js)**
+
+Open the link in Soul Browser and press **Install**, then refresh Whirlpool. No manual downloading or copying code is required.
+
+Use this same installation URL for future updates. In Soul Browser, reinstalling from the same URL replaces the previous URL-installed copy automatically. Your saved settings are retained in the same browser profile, provided site data is preserved.
+
+If switching from a manually installed version, disable the old userscript before installing from the link. Once the new installation is working, you can remove the old script. Back up your WP+ settings first if desired.
+
+Other compatible mobile userscript managers, such as Tampermonkey, may also support this installation link. Soul Browser is currently the tested browser. Manual TXT and JS downloads remain available on the [releases page](https://github.com/Reecethegeese/Whirlpool-Mobile/releases/latest).
 
 ## What’s new in Public Beta 3
 
@@ -65,7 +77,7 @@ An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver
 
 ## Installation
 
-### Android — Soul Browser (Recommended)
+### Android — Soul Browser (manual alternative)
 
 1. Download or copy the contents of [Whirlpool-Mobile-Public-Beta.txt](Whirlpool-Mobile-Public-Beta.txt).
 2. Open Soul Browser.
@@ -76,13 +88,13 @@ An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver
 7. Open Whirlpool Forums.
 8. Enter your Whirlpool username and numeric user ID when prompted.
 
-If you’re upgrading from Public Beta 1 or 2, replace the existing script in the same browser profile. Your settings, themes, saved posts and pinned discussions are kept in browser storage. Use only one copy of the script and disable any other Whirlpool+ scripts.
+If you’re upgrading manually, replace the existing script in the same browser profile. For URL-based installations, use the one-click link above again. Your settings, themes, saved posts and pinned discussions are kept in browser storage. Use only one copy of the script and disable any other Whirlpool+ scripts.
 
 Published releases and earlier downloads are available on the [GitHub releases page](https://github.com/Reecethegeese/Whirlpool-Mobile/releases).
 
 ### Other Browsers
 
-A [.user.js version](Whirlpool-Mobile-Public-Beta.user.js) is included for compatible userscript managers.
+Use the [one-click installation link](https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/main/Whirlpool-Mobile-Public-Beta.user.js) with a compatible mobile userscript manager, or install the [.user.js file](Whirlpool-Mobile-Public-Beta.user.js) manually.
 
 Compatibility outside Soul Browser has not been fully tested.
 
