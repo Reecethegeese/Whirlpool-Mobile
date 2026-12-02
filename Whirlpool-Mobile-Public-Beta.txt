@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Public Beta
-// @version 1.0.0-beta.2
+// @version 1.0.0-beta.3
 // @match https://forums.whirlpool.net.au/*
 // @grant none
 // @run-at document-start
@@ -228,8 +228,8 @@ const defaults={
     quickButtons:true,
     goldBorder:true,
     ownHighlight:true,
-    ownColour:'#00bfff',
-    ownWidth:3,
+    ownColour:'#60a5fa',
+    ownWidth:5,
     ownQuotes:true,
     quoteBadge:true,
     quoteOutline:true,
@@ -246,8 +246,8 @@ const defaults={
     compact:false,
     quoteFix:true,
     uncensoredMode:'smart',
-    goldColour:'#eab308',
-    goldWidth:3,
+    goldColour:'#ff00ff',
+    goldWidth:5,
     blocked:'',
     fav:'',
     family:'Roboto',
@@ -1036,8 +1036,9 @@ function addQuickButtons(post,author,id,name){
         const f=button(favIds.has(id)?'★ Unfavourite':'☆ Favourite',
             ()=>toggleUser('fav',id,name));
 
-        f.style.color=s.goldColour;
-        f.style.border='1px solid '+s.goldColour;
+        const favouriteColour=favIds.has(id)?s.goldColour:'#64748b';
+        f.style.color=favouriteColour;
+        f.style.border='1px solid '+favouriteColour;
         wrap.append(f);
     }
 
@@ -2040,8 +2041,10 @@ function navigation(){
         modernButton('mail','Whims',()=>location.assign(destination(/^(?:whims|private messages)$/i,'/forum/1'))),
         modernButton('settings','WP+',openWP)
     );
+    n.lastElementChild.classList.add('wpu-launch');
 
     document.body.append(n);
+    wpUpdateDot();
 }
 
 function backState(){
@@ -3530,6 +3533,109 @@ function importExtras(data){
 // UNIFIED WP+ SETTINGS MENU
 // ==========================================
 
+// SOFTWARE UPDATES — live GitHub releases only.
+const WP_UPDATE_VERSION='1.0.0-beta.3';
+const WP_UPDATE_RELEASE='https://github.com/Reecethegeese/Whirlpool-Mobile/releases/latest';
+const WP_UPDATE_API='https://api.github.com/repos/Reecethegeese/Whirlpool-Mobile/releases?per_page=20';
+// Retain the user's automatic-check preference from the working preview.
+const WP_UPDATE_KEY='updateCentrePreviewV1';
+let wpUpdateCache=read(WP_UPDATE_KEY,{});
+if(!wpUpdateCache||typeof wpUpdateCache!=='object'||Array.isArray(wpUpdateCache))wpUpdateCache={};
+let wpUpdateBusy=false,wpUpdateError='',wpUpdateUI=null;
+function wpUpdateParts(v){
+    const m=String(v).match(/^v?(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?$/);
+    if(!m)return null;
+    const p=[Number(m[1]),Number(m[2]),Number(m[3]),m[4]===undefined?Infinity:Number(m[4])];
+    return p.slice(0,3).every(Number.isSafeInteger)&&(p[3]===Infinity||Number.isSafeInteger(p[3]))?p:null;
+}
+function wpUpdateNewer(v,base=WP_UPDATE_VERSION){
+    const a=wpUpdateParts(v),b=wpUpdateParts(base);
+    if(!a||!b)return false;
+    for(let i=0;i<4;i++){if(a[i]!==b[i])return a[i]>b[i];}
+    return false;
+}
+function wpUpdateDot(){
+    const available=wpUpdateNewer(wpUpdateCache.version);
+    for(const b of $$('.wpu-launch')){
+        b.classList.toggle('wpu-new',available);
+        b.setAttribute('aria-label',available?'WP+ settings — update available':'WP+ settings');
+    }
+}
+function wpUpdateRender(){
+    wpUpdateDot();
+    if(!wpUpdateUI)return;
+    const {status,releaseLink,lastChecked,check,toggle}=wpUpdateUI;
+    const available=wpUpdateNewer(wpUpdateCache.version);
+    status.textContent=wpUpdateBusy?'Checking for updates…':wpUpdateError||
+        (wpUpdateCache.failed?'Last update check failed.':available?'Available version: '+wpUpdateCache.version:
+        wpUpdateCache.version?'You are up to date.':'Not checked yet');
+    releaseLink.hidden=!available;
+    releaseLink.href=available?'https://github.com/Reecethegeese/Whirlpool-Mobile/releases/tag/'+encodeURIComponent(wpUpdateCache.version):WP_UPDATE_RELEASE;
+    lastChecked.textContent=wpUpdateCache.checked?'Last checked: '+new Date(wpUpdateCache.checked).toLocaleString():'';
+    check.disabled=wpUpdateBusy;
+    toggle.checked=wpUpdateCache.auto!==false;
+}
+async function wpUpdateCheck(manual=false){
+    if(wpUpdateBusy)return;
+    // Re-read the saved preference so changes in another tab are respected.
+    const saved=read(WP_UPDATE_KEY,{});
+    if(saved&&typeof saved==='object'&&!Array.isArray(saved))wpUpdateCache=saved;
+    if(!manual&&(wpUpdateCache.auto===false||Date.now()-Number(wpUpdateCache.attempted||0)<(wpUpdateCache.failed?3600000:86400000)))return;
+    wpUpdateBusy=true;wpUpdateError='';wpUpdateRender();
+    const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),8000);
+    try{
+        const r=await fetch(WP_UPDATE_API,{credentials:'omit',cache:'no-store',signal:controller.signal,referrerPolicy:'no-referrer',headers:{Accept:'application/vnd.github+json'}});
+        if(!r.ok)throw Error('HTTP '+r.status);
+        const data=await r.json();
+        if(!Array.isArray(data))throw Error('Unexpected response');
+        // Include real published prereleases as well as full releases.
+        const candidates=data.filter(d=>d&&!d.draft&&wpUpdateParts(d.tag_name)&&Array.isArray(d.assets)&&d.assets.some(a=>a.name==='Whirlpool-Mobile-Public-Beta.user.js')&&d.assets.some(a=>a.name==='Whirlpool-Mobile-Public-Beta.txt'));
+        if(!candidates.length)throw Error('No compatible release');
+        const latest=candidates.reduce((a,b)=>wpUpdateNewer(b.tag_name,a.tag_name)?b:a);
+        wpUpdateCache.version=latest.tag_name;wpUpdateCache.checked=Date.now();wpUpdateCache.failed=false;
+    }catch(e){
+        wpUpdateCache.failed=true;
+        wpUpdateError='Could not check for updates. Please try again.';
+    }finally{
+        clearTimeout(timeout);
+        // Preserve any checkbox change made during the request.
+        const current=read(WP_UPDATE_KEY,{});
+        if(typeof current?.auto==='boolean')wpUpdateCache.auto=current.auto;
+        wpUpdateCache.attempted=Date.now();
+        write(WP_UPDATE_KEY,wpUpdateCache);wpUpdateBusy=false;wpUpdateRender();
+    }
+}
+function wpUpdateSettings(){
+    const section=make('section');section.id='wpu-settings';
+    section.append(make('h3','Software updates'),make('small','Installed: Public Beta 3'));
+    const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const lastChecked=make('small');
+    const check=button('Check for updates',()=>wpUpdateCheck(true));
+    const releaseLink=make('a','New update available');releaseLink.className='wpu-release-link';releaseLink.href=WP_UPDATE_RELEASE;releaseLink.target='_blank';releaseLink.rel='noopener noreferrer';releaseLink.hidden=true;
+    const row=make('label'),toggle=make('input');toggle.type='checkbox';toggle.checked=wpUpdateCache.auto!==false;
+    toggle.addEventListener('change',()=>{wpUpdateCache.auto=toggle.checked;write(WP_UPDATE_KEY,wpUpdateCache);if(toggle.checked)wpUpdateCheck();});
+    row.className='wpu-auto';row.append(toggle,make('span','Automatically check for updates'));
+    section.append(status,releaseLink,check,row,lastChecked);
+    wpUpdateUI={status,releaseLink,lastChecked,check,toggle};
+    const style=addStyle('wpu-update-style');style.textContent=`
+        .wpu-launch.wpu-new{position:relative!important}
+        .wpu-launch.wpu-new::after{content:'';position:absolute;right:5px;top:3px;width:8px;height:8px;border:1px solid white;border-radius:50%;background:#ef4444;pointer-events:none}
+        #wpu-settings{padding:10px 0 14px;border-bottom:1px solid #8886}
+        #wpu-settings [hidden]{display:none!important}
+        #wpu-settings h3{margin:6px 0 10px}
+        #wpu-settings p{margin:8px 0}
+        #wpu-settings small{display:block;margin:5px 0;overflow-wrap:anywhere}
+        #wpu-settings .wpu-release-link{display:flex;align-items:center;gap:9px;width:fit-content;margin:12px 0;color:#60a5fa!important;font-size:15px;font-weight:700;text-decoration:underline!important}
+        #wpu-settings .wpu-release-link::before{content:'';display:inline-block;flex-shrink:0;width:8px;height:8px;border-radius:50%;background:#ef4444}
+        #wpu-settings .wpu-auto{display:flex;align-items:center;gap:8px;margin:12px 0 4px}
+    `;
+    wpUpdateRender();
+    setTimeout(()=>wpUpdateCheck(),2500);
+    window.addEventListener('pageshow',()=>{wpUpdateRender();wpUpdateCheck();});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)wpUpdateCheck();});
+    return section;
+}
+
 function menu(){
     if($('#wpe-controls'))return;
 
@@ -3541,7 +3647,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','Whirlpool+ Mobile — Public Beta 2'));
+    box.append(make('h2','Whirlpool+ Mobile — Public Beta 3'),wpUpdateSettings());
 
     const fields={};
 
@@ -3806,16 +3912,16 @@ function menu(){
         return backup.value;
     }
 
-    function downloadBackup(){
+    function downloadBackup(extension='json'){
         const text=createBackup();
         if(!text)return;
 
-        const blob=new Blob([text],{type:'application/json'});
+        const blob=new Blob([text],{type:extension==='txt'?'text/plain;charset=utf-8':'application/json'});
         const url=URL.createObjectURL(blob);
         const a=make('a');
 
         a.href=url;
-        a.download='Whirlpool-Backup-'+new Date().toISOString().slice(0,10)+'.json';
+        a.download='Whirlpool-Backup-'+new Date().toISOString().slice(0,10)+'.'+extension;
 
         document.body.append(a);
         a.click();
@@ -3908,17 +4014,42 @@ function menu(){
     });
 
     const backupActions=make('div',null,'wpe-actions');
+    const backupChoice=make('select');
+    backupChoice.setAttribute('aria-label','Backup and restore options');
+    for(const [value,label] of [
+        ['', 'Choose a backup or restore option…'],
+        ['json','Download backup (.json)'],
+        ['txt','Download backup (.txt)'],
+        ['copy','Copy backup to clipboard'],
+        ['file','Import backup from file'],
+        ['paste','Restore from pasted text']
+    ]){
+        const option=make('option',label);
+        option.value=value;
+        backupChoice.append(option);
+    }
+    const runBackup=button('Continue',()=>{
+        switch(backupChoice.value){
+            case 'json':downloadBackup('json');break;
+            case 'txt':downloadBackup('txt');break;
+            case 'copy':copyBackup();break;
+            case 'file':fileInput.click();break;
+            case 'paste':restoreBackup(backup.value);break;
+        }
+    });
+    function updateBackupChoice(){
+        const value=backupChoice.value;
+        runBackup.disabled=!value;
+        runBackup.textContent=({json:'Download',txt:'Download',copy:'Copy backup',file:'Choose file',paste:'Restore backup'})[value]||'Continue';
+        if(value==='paste')backup.focus();
+    }
+    backupChoice.addEventListener('change',updateBackupChoice);
+    backupActions.append(backupChoice,runBackup);
+    updateBackupChoice();
+    box.append(fileInput);
+    box.insertBefore(backupActions,backup);
 
-    backupActions.append(
-        button('Export file',downloadBackup),
-        button('Copy backup',copyBackup),
-        button('Import file',()=>fileInput.click()),
-        button('Import text',()=>restoreBackup(backup.value))
-    );
-
-    box.append(fileInput,backupActions);
-
-    note('Backups include preferences, pins, saved post links and reading history, not draft text or the userscript code. Copy backup works without downloading.');
+    note('Backups include preferences, pins, saved post links and reading history, not draft text or the userscript code. Both download formats contain the same JSON backup data. To restore pasted text, paste it into the box, select Restore from pasted text and tap Restore backup.');
 
     note('Finish any reply drafts before saving, blocking, unblocking or importing settings.');
 
@@ -3946,7 +4077,9 @@ function menu(){
         panel.hidden=!panel.hidden;
     }));
 
+    bar.lastElementChild.classList.add('wpu-launch');
     document.body.append(bar,panel);
+    wpUpdateDot();
 
     categorise(box);
 }
@@ -5933,6 +6066,239 @@ html body #wpg-dialog button:focus-visible,html body button.wpg-trigger:focus-vi
     else start();
 })();
 
+
+// Beta 3: integrated Dev Update v1.2 layout and pagination fallback.
+(function(){
+    function startBeta3Layout() {
+        const style = document.createElement('style');
+        style.id = 'wp-beta3-layout';
+        style.textContent = `
+            /* Appearance preview: colours and post border widths are owned by the beta */
+            html body .replytext, html body .replytext p {
+                font-family: Roboto, sans-serif !important;
+                font-size: 15px !important;
+                line-height: 1.4 !important;
+            }
+            html body .reply.reply.reply.reply:not(.wpe-block-hidden) {
+                margin-top: 0 !important;
+                margin-bottom: 8px !important;
+                border-radius: 22px !important;
+            }
+            html body .reply .replytext .wpe-quoted-you-box.wpe-quoted-you-box.wpe-quoted-you-box {
+                border-width: 5px !important;
+            }
+            /* Compact thread and private message actions */
+            html body .wpx-actions {
+                gap: 4px !important;
+                padding-block: 3px !important;
+                margin-block: 3px !important;
+                min-height: 0 !important;
+            }
+            html body .wpx-actions > :is(a,button,input),
+            html body .wpx-actions .wpx-moved {
+                font-size: 12px !important;
+                padding: 5px 7px !important;
+                margin: 0 !important;
+                min-height: 28px !important;
+                white-space: nowrap !important;
+                box-sizing: border-box !important;
+            }
+            html body .wpx-actions.wpa-pm-grid {
+                display: grid !important;
+                grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+                gap: 5px !important;
+                align-items: center !important;
+            }
+            html body .wpa-pm-grid > .wpa-action {
+                width: 100% !important;
+                min-width: 0 !important;
+                justify-content: center !important;
+                text-align: center !important;
+                box-sizing: border-box !important;
+            }
+            /* Recent Activity links */
+            html body .wpa-thread-links {
+                display: flex !important;
+                align-items: center !important;
+                flex-wrap: wrap !important;
+                gap: 8px !important;
+                margin-top: 4px !important;
+                font-size: 11px !important;
+                line-height: 1.3 !important;
+                clear: both !important;
+            }
+            html body .wpa-thread-links a {
+                font-size: 11px !important;
+                font-weight: 400 !important;
+                white-space: nowrap !important;
+            }
+            html body .wpa-thread-links .wph-pin {
+                padding: 2px 4px !important;
+                margin: 0 !important;
+                border: 0 !important;
+                min-height: 18px !important;
+                background: transparent !important;
+            }
+            html body .wpa-thread-links .wph-pin svg {
+                width: 14px !important;
+                height: 14px !important;
+            }
+        `;
+        document.getElementById(style.id)?.remove();
+        (document.head || document.documentElement).appendChild(style);
+
+        const label = e => (e.value || e.textContent || '').trim().toLowerCase();
+
+        function tidyActions() {
+            const expected = ['unread','close','delete','pin thread','saved','reply'];
+            document.querySelectorAll('.wpx-actions').forEach(row => {
+                const children = [...row.children].filter(e => e.getClientRects().length);
+                const names = children.map(e => label(e).replace(/^unpin thread$/, 'pin thread'));
+                const safe = children.length === 6 && expected.every(n => names.includes(n));
+                row.classList.toggle('wpa-pm-grid', safe);
+                children.forEach(e => e.classList.toggle('wpa-action', safe));
+            });
+        }
+
+        function tidyRecentActivity() {
+            if (!/^\/user\/\d+\/?$/.test(location.pathname)) return;
+            document.querySelectorAll('tr, li').forEach(row => {
+                if (row.querySelector('.wpa-thread-links')) return;
+                const pin = row.querySelector('button.wph-pin[data-wph-pin]');
+                if (!pin) return;
+                const parent = pin.parentElement;
+                const title = pin.previousElementSibling;
+                if (!title?.matches('a[href]') || parent.matches('tr,table,tbody,thead,tfoot,ul,ol')) return;
+                const links = [...parent.children].filter(e =>
+                    e.matches('a[href]') && /^\[?(first|last|goto)\]?$/i.test(e.textContent.trim()));
+                if (!links.length) return;
+                const controls = new Set([pin, ...links]);
+                const nodes = [...parent.childNodes].filter(n => controls.has(n) ||
+                    (n.nodeType === 3 && /^[\s\[\]]+$/.test(n.textContent) &&
+                    (controls.has(n.previousSibling) || controls.has(n.nextSibling))));
+                const wrap = document.createElement('div');
+                wrap.className = 'wpa-thread-links';
+                parent.appendChild(wrap);
+                nodes.forEach(n => wrap.appendChild(n));
+            });
+        }
+
+        /* Pagination Fix 1.0: recover pages missed by Beta 2 */
+        const url = new URL(location.href);
+        const path = url.pathname.replace(/\/$/, '');
+
+        function pageNumber(a) {
+            try {
+                const u = new URL(a.href);
+                if (u.origin !== location.origin || u.pathname.replace(/\/$/, '') !== path ||
+                    u.searchParams.has('action') || u.searchParams.has('r') || u.hash) return null;
+                const raw = u.searchParams.get('p');
+                if (raw !== null && !/^\d+$/.test(raw)) return null;
+                const p = raw === null ? 1 : Number(raw);
+                const text = a.textContent.trim();
+                if (!Number.isSafeInteger(p) || p < 1) return null;
+                if (/^\d+$/.test(text) && Number(text) === p) return p;
+                if (/^first\b/i.test(text) && p === 1) return p;
+                if (/^last\b/i.test(text) && raw !== null) return p;
+            } catch {}
+            return null;
+        }
+
+        function make(tag, text, cls) {
+            const e = document.createElement(tag);
+            if (text != null) e.textContent = text;
+            if (cls) e.className = cls;
+            return e;
+        }
+
+        function button(text, title, action, disabled = false) {
+            const b = make('button', text);
+            b.type = 'button'; b.title = title; b.disabled = disabled;
+            b.setAttribute('aria-label', title);
+            b.addEventListener('click', e => {
+                e.preventDefault(); e.stopPropagation(); action();
+            });
+            return b;
+        }
+
+        function fixPagination() {
+            if (!path.startsWith('/thread/') || url.searchParams.has('action')) return;
+            const bar = document.querySelector('.wpp-pagination');
+            const middle = bar?.querySelector('.wpp-current');
+            const posts = document.querySelectorAll('.reply');
+            const lastPost = posts[posts.length - 1];
+            if (!middle || !lastPost) return;
+            const displayed = middle.textContent.replace(/,/g, '').match(/(\d+)\s*\/\s*(\d+)/);
+            if (!displayed) return;
+            const current = Number(displayed[1]), oldLast = Number(displayed[2]);
+            const links = new Map();
+            let last = current;
+            for (const a of document.querySelectorAll('a[href]')) {
+                if (a.closest('.reply,#wpe-panel,#wph-dashboard,#wpm-nav,#wpm-saved')) continue;
+                if (!(lastPost.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+                const page = pageNumber(a);
+                if (page === null) continue;
+                links.set(page, a.href);
+                last = Math.max(last, page);
+            }
+            if (!links.size || last <= oldLast) return;
+            function go(page) {
+                if (page < 1 || page > last) return;
+                if (links.has(page)) { location.assign(links.get(page)); return; }
+                const target = new URL(links.values().next().value);
+                target.hash = '';
+                target.searchParams.set('p', String(page));
+                location.assign(target.href);
+            }
+            function slider() {
+                document.getElementById('wpp-slider-dialog')?.remove();
+                const d = make('dialog'); d.id = 'wpp-slider-dialog';
+                d.setAttribute('aria-label', 'Jump to page');
+                const number = make('div'); number.id = 'wpp-slider-number';
+                const range = make('input'); range.type = 'range'; range.id = 'wpp-slider-range';
+                range.min = '1'; range.max = String(last); range.value = String(current); range.step = '1';
+                range.setAttribute('aria-label', 'Select page');
+                const minus = button('−','Previous page', () => { range.value = String(Math.max(1, Number(range.value)-1)); update(); });
+                const plus = button('+','Next page', () => { range.value = String(Math.min(last, Number(range.value)+1)); update(); });
+                const confirm = button('', 'Go to page', () => { const p = Number(range.value); d.close(); if (p !== current) go(p); });
+                confirm.id = 'wpp-slider-go';
+                const cancel = button('Cancel','Cancel', () => d.close()); cancel.id = 'wpp-slider-cancel';
+                function update() {
+                    const p = Number(range.value);
+                    number.textContent = p + ' / ' + last;
+                    confirm.textContent = 'Go to page ' + p;
+                    minus.disabled = p === 1; plus.disabled = p === last;
+                }
+                const row = make('div',null,'wpp-slider-row'); row.append(minus,range,plus);
+                const actions = make('div',null,'wpp-slider-actions'); actions.append(confirm,cancel);
+                range.addEventListener('input',update);
+                d.append(make('h3','Jump to page'),number,row,actions);
+                d.addEventListener('close',() => d.remove());
+                document.body.append(d); update(); d.showModal();
+            }
+            const centre = button(current+' / '+last+' ▾','Jump to page',slider);
+            centre.className = 'wpp-current';
+            bar.replaceChildren(button('«','First page',()=>go(1),current===1),
+                button('‹','Previous page',()=>go(current-1),current===1),centre,
+                button('›','Next page',()=>go(current+1),current===last),
+                button('»','Last page',()=>go(last),current===last));
+        }
+
+        function apply() { tidyActions(); tidyRecentActivity(); fixPagination(); }
+        // Bounded retries for layout and pagination; no polling.
+        [100,350,400,800,1000,1500,2000].forEach(ms => setTimeout(apply,ms));
+        window.addEventListener('pageshow', () => {
+            apply();
+        });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startBeta3Layout, { once: true });
+    } else {
+        startBeta3Layout();
+    }
+})();
+
+
     }
 
     if (document.documentElement) {
@@ -5941,5 +6307,118 @@ html body #wpg-dialog button:focus-visible,html body button.wpg-trigger:focus-vi
         rootObserver = new MutationObserver(launch);
         rootObserver.observe(document, {childList:true, subtree:true});
         launch();
+    }
+})();
+
+// Quote Strip Fix Preview v1.0 — previously tested independently.
+// Start at DOM ready, matching the preview's document-end timing.
+;(function () {
+    'use strict';
+    function startQuoteStripFix() {
+        if (window.__wpQuoteStripPreview) return;
+        window.__wpQuoteStripPreview = true;
+
+        const root = document.documentElement;
+        const marked = new Set();
+        const cls = 'wpq-strip-preview';
+        const style = document.createElement('style');
+
+        style.textContent = `
+            html.wpq-selecting .wpq-strip-preview,
+            html.wpq-selecting .wpq-strip-preview::before,
+            html.wpq-selecting .wpq-strip-preview::after {
+                background: transparent !important;
+                border-color: transparent !important;
+                box-shadow: none !important;
+            }
+        `;
+
+        (document.head || root).append(style);
+
+        function update() {
+            const next = new Set();
+            const q = root.classList.contains('wpq-selecting')
+                ? document.querySelector('.wpq-near')
+                : null;
+
+            if (q) {
+                const v = window.visualViewport;
+                const bottom = (v?.offsetTop || 0) +
+                    (v?.height || innerHeight);
+
+                for (
+                    let p = q.parentElement;
+                    p && p !== document.body && p !== root;
+                    p = p.parentElement
+                ) {
+                    const r = p.getBoundingClientRect();
+                    if (
+                        r.width >= innerWidth * 0.75 &&
+                        r.height <= 100 &&
+                        (
+                            Math.abs(r.bottom - bottom) <= 24 ||
+                            Math.abs(r.bottom - innerHeight) <= 24
+                        ) &&
+                        !p.matches(
+                            '.reply,.replytext,#content,#main,' +
+                            '#wrapper,#wpm-nav,#wpe-controls'
+                        )
+                    ) {
+                        next.add(p);
+                    }
+                }
+            }
+
+            for (const p of marked) {
+                if (!next.has(p)) {
+                    p.classList.remove(cls);
+                    marked.delete(p);
+                }
+            }
+
+            for (const p of next) {
+                if (!marked.has(p)) {
+                    p.classList.add(cls);
+                    marked.add(p);
+                }
+            }
+        }
+
+        let frame = 0;
+        function schedule() {
+            if (!frame) {
+                frame = requestAnimationFrame(() => {
+                    frame = 0;
+                    update();
+                });
+            }
+        }
+
+        new MutationObserver(records => {
+            if (records.some(r =>
+                r.target === root ||
+                r.target.classList?.contains('wpq-near') ||
+                (r.oldValue || '').split(/\s+/).includes('wpq-near')
+            )) {
+                schedule();
+            }
+        }).observe(root, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class'],
+            attributeOldValue: true
+        });
+
+        document.addEventListener('selectionchange', schedule);
+        window.addEventListener('resize', schedule);
+        window.visualViewport?.addEventListener('resize', schedule);
+        window.addEventListener('pageshow', schedule);
+        schedule();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startQuoteStripFix, {once:true});
+    } else {
+        startQuoteStripFix();
     }
 })();
