@@ -1,8 +1,13 @@
 # Whirlpool+ Mobile
 
-**Public Beta — v1.0.0-beta.1**
+**Public Beta 2 — v1.0.0-beta.2**
 
 An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver a cleaner, more modern and customisable browsing experience while preserving Whirlpool's core functionality.
+
+## What’s new in Public Beta 2
+
+- The top page controls use both native Whirlpool navigation bars to show the correct total and enable the next arrow, last arrow and page slider. The native footer remains available, and swipe gestures still work.
+- The personal dashboard now has a full-width Watched Threads button that opens Whirlpool’s [Watched Threads page](https://forums.whirlpool.net.au/forum/?action=watched). Whirlpool sign-in is required.
 
 ## Features
 
@@ -61,7 +66,9 @@ An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver
 7. Open Whirlpool Forums.
 8. Enter your Whirlpool username and numeric user ID when prompted.
 
-Disable any previous versions of Whirlpool+ before installing.
+If you’re upgrading from Public Beta 1, replace the existing script in the same browser profile. Your settings, themes, saved posts and pinned discussions are kept in browser storage. Use only one copy of the script and disable any other Whirlpool+ scripts.
+
+The [Public Beta 1 release and downloads](https://github.com/Reecethegeese/Whirlpool-Mobile/releases/tag/v1.0.0-beta.1) are still available.
 
 ### Other Browsers
 
