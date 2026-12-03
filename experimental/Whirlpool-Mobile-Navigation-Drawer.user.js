@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Navigation Drawer Modernisation Preview
 // @namespace    wp-plus-preview
-// @version      1.4
+// @version      1.5
 // @description  Modernise the native Whirlpool slide-out navigation
 // @match        https://forums.whirlpool.net.au/*
 // @match        https://whirlpool.net.au/wiki/*
@@ -39,6 +39,16 @@
       '.wpnd-stats-toggle .wpnd-arrow{margin-left:auto!important;}' +
       'html body .wpnd-stats-hidden{display:none!important;}' +
       'html body .wpnd-stat-part{font:12px/1.45 system-ui,sans-serif!important;color:inherit!important;}';
+    // The wiki is outside WP+'s normal theme engine; use a self-contained
+    // colour palette only for elements explicitly identified as drawer UI.
+    if(onWiki)style.textContent+=
+      'html body .wpnd-wiki-shell,html body .wpnd-wiki-menu{background:#202b42!important;background-image:none!important;color:#e8edf7!important;}' +
+      'html body .wpnd-wiki-menu ul,html body .wpnd-wiki-menu li{background:#202b42!important;background-image:none!important;color:#e8edf7!important;}' +
+      'html body .wpnd-wiki-menu .wpnd-link,html body .wpnd-wiki-menu .wpnd-major-heading{color:#e8edf7!important;text-shadow:none!important;}' +
+      'html body .wpnd-wiki-menu .wpnd-wiki-active{background:#354866!important;color:#ffffff!important;}' +
+      'html body .wpnd-wiki-toggle{background:#303c54!important;color:#e8edf7!important;border-color:#54637b!important;}' +
+      'html body .wpnd-wiki-stat{background:#202b42!important;color:#dce5f4!important;padding-inline:12px!important;}' +
+      'html body .wpnd-wiki-stat a{color:#dce5f4!important;}';
     (document.head||document.documentElement).append(style);
     const norm=s=>(s||'').replace(/\s+/g,' ').trim().toLowerCase();
     const major=new Set(['industry news','discussion forum','knowledge base','private messages']);
@@ -195,6 +205,38 @@
             a.append(svg('user'),text);wrap.append(a);menu.prepend(wrap);
         }catch{}
     }
+    function wikiContrast(menu,statsRoot){
+        if(!onWiki)return;
+        menu.classList.add('wpnd-wiki-menu');
+        // Limit the surrounding background to a verified narrow drawer shell.
+        const mr=menu.getBoundingClientRect(),sr=statsRoot.getBoundingClientRect();
+        if(statsRoot!==menu&&safe(statsRoot)&&statsRoot.querySelector('.wpnd-stats-toggle')&&
+           mr.width>0&&sr.width>=mr.width-4&&sr.width<=mr.width+48&&
+           sr.width<=Math.min(480,innerWidth*.85)){
+            statsRoot.classList.add('wpnd-wiki-shell');
+        }
+        for(const e of menu.querySelectorAll('.wpnd-link,.wpnd-major-heading')){
+            const active=norm(e.textContent)==='knowledge base';
+            e.classList.toggle('wpnd-wiki-active',active);
+            const fg=active?'#ffffff':'#e8edf7';
+            e.style.setProperty('color',fg,'important');
+            // Native wiki selected states can override the anchor's descendants.
+            for(const child of e.querySelectorAll('span,strong,b,em,a')){
+                child.style.setProperty('color',fg,'important');
+            }
+        }
+        for(const e of statsRoot.querySelectorAll('.wpnd-stats-toggle')){
+            e.classList.add('wpnd-wiki-toggle');
+            e.style.setProperty('color','#e8edf7','important');
+        }
+        for(const e of statsRoot.querySelectorAll('.wpnd-stat-part')){
+            e.classList.add('wpnd-wiki-stat');
+            e.style.setProperty('color','#dce5f4','important');
+            for(const child of e.querySelectorAll('a,span,p,dt,dd,h1,h2,h3,h4,h5,h6,strong,b')){
+                child.style.setProperty('color','#dce5f4','important');
+            }
+        }
+    }
     function apply(){
         const menu=findMenu();
         if(!menu)return;
@@ -213,6 +255,7 @@
         menu.querySelectorAll('a[href]').forEach(decorateLink);
         profile(menu);
         addStats(statsRoot,menu);
+        wikiContrast(menu,statsRoot);
     }
     let frame=0;
     function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;apply();});}
