@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         WP+ Blue Category Headers Preview
 // @namespace    wp-plus-preview
-// @version      1.3
-// @description  Slightly lighter blue Recent Activity category headers with explicitly square corners
+// @version      1.4
+// @description  Muted slate blue Recent Activity category headers with explicitly square corners
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
 // @run-at       document-end
@@ -14,8 +14,8 @@
     style.id='wpcb-style';
     const row='html body table.wpcr-table tr.wpcr-category-row.wpcr-category-row.wpcr-category-row';
     style.textContent=
-      row+'{background-color:#46508a!important;background-image:none!important;box-shadow:none!important;color:#f5f6ff!important;}' +
-      row+'>:is(td,th){background-color:#46508a!important;background-image:none!important;box-shadow:none!important;color:#f5f6ff!important;text-shadow:none!important;}' +
+      row+'{background-color:#555f80!important;background-image:none!important;box-shadow:none!important;color:#f5f6ff!important;}' +
+      row+'>:is(td,th){background-color:#555f80!important;background-image:none!important;box-shadow:none!important;color:#f5f6ff!important;text-shadow:none!important;}' +
       row+' :is(a,span,div,b,strong,em,i){background-color:transparent!important;background-image:none!important;color:#f5f6ff!important;text-shadow:none!important;}';
     style.textContent+=row+','+row+'>:is(td,th),'+row+' :is(a,span,div,b,strong,em,i){border-radius:0!important;clip-path:none!important;-webkit-clip-path:none!important;mask:none!important;-webkit-mask:none!important;}';
     (document.head||document.documentElement).appendChild(style);
