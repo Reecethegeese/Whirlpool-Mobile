@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Recent Activity Day Bubbles Preview
 // @namespace    wp-plus-preview
-// @version      1.4
+// @version      1.5
 // @description  Compact rounded day-range selectors on Recent Activity
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -34,8 +34,57 @@
         }
         return null;
     }
+    function fitReplyHeadings(range){
+        if(!range)return;
+        const wanted=['totalreplies','userreplies','last'];
+        const row=range.closest('tr');
+        let cells=row?[...row.cells].filter(c=>wanted.includes(clean(c.textContent).toLowerCase())):[];
+        if(cells.length!==3){
+            // Some mobile layouts use divs rather than native table cells.
+            for(let p=range.parentElement,i=0;p&&p!==document.body&&i<5;p=p.parentElement,i++){
+                const candidates=[...p.querySelectorAll('th,td,div,span')].filter(e=>
+                    !e.contains(range)&&wanted.includes(clean(e.textContent).toLowerCase())&&
+                    ![...e.children].some(c=>wanted.includes(clean(c.textContent).toLowerCase())));
+                if(candidates.length===3&&new Set(candidates.map(e=>clean(e.textContent).toLowerCase())).size===3){
+                    cells=candidates;break;
+                }
+            }
+        }
+        if(cells.length!==3||new Set(cells.map(e=>clean(e.textContent).toLowerCase())).size!==3)return;
+        // All three headings share a single font size. Never resize the columns.
+        let size=9.5;
+        const ctx=document.createElement('canvas').getContext('2d');
+        for(const c of cells){
+            const isCell=c.matches('td,th');
+            if(isCell){
+                c.style.setProperty('padding-left','1px','important');
+                c.style.setProperty('padding-right','1px','important');
+            }
+            const css=getComputedStyle(c);
+            const available=c.clientWidth-(parseFloat(css.paddingLeft)||0)-(parseFloat(css.paddingRight)||0);
+            if(ctx&&available>0){
+                ctx.font='700 9.5px '+css.fontFamily;
+                const key=clean(c.textContent).toLowerCase();
+                const words=key==='last'?['Last']:key==='totalreplies'?['Total','Replies']:['User','Replies'];
+                const longest=Math.max(...words.map(w=>ctx.measureText(w).width));
+                if(longest>available-1)size=Math.min(size,9.5*(available-1)/longest);
+            }
+        }
+        size=Math.max(8,Math.floor(size*10)/10);
+        for(const c of cells){
+            for(const e of [c,...c.querySelectorAll('a,span,div,b,strong,small,label')]){
+                e.style.setProperty('font-size',size+'px','important');
+                e.style.setProperty('font-weight','700','important');
+                e.style.setProperty('line-height','1.15','important');
+                e.style.setProperty('white-space','normal','important');
+                e.style.setProperty('letter-spacing','normal','important');
+                e.style.setProperty('text-align','center','important');
+            }
+        }
+    }
     function apply(){
-        if(document.querySelector('.wpdb-range'))return;
+        const existing=document.querySelector('.wpdb-range');
+        if(existing){fitReplyHeadings(existing);return;}
         const host=find();
         if(!host)return;
         const links=[...host.querySelectorAll('a[href]')];
@@ -91,10 +140,12 @@
             range.append(a);
         }
         host.replaceChildren(range);
+        fitReplyHeadings(range);
     }
     let frame=0;
     function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;apply();});}
     new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
     window.addEventListener('pageshow',schedule);
+    window.addEventListener('resize',schedule);
     [0,100,350,800,1500].forEach(ms=>setTimeout(schedule,ms));
 })();
