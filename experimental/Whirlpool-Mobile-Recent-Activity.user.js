@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Recent Activity Modernisation Preview
 // @namespace    wp-plus-preview
-// @version      1.4
+// @version      1.5
 // @description  Compact profile card and cleaner Recent Activity headings
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -10,9 +10,12 @@
 (function () {
     'use strict';
     if (!/^\/user\/\d+\/?$/.test(location.pathname)) return;
-    if (document.getElementById('wpram-style')) return;
+    const previousStyle=document.getElementById('wpram-style');
+    if(previousStyle?.dataset.wpramVersion==='1.5') return;
+    if(previousStyle) previousStyle.remove();
     const style = document.createElement('style');
     style.id = 'wpram-style';
+    style.dataset.wpramVersion='1.5';
     style.textContent = `
         html body .wpram-original { display:none!important; }
         html body #wpram-profile {
@@ -177,6 +180,16 @@
         }catch{}
         return '';
     }
+    function cleanProfileName(value){
+        return norm(String(value||'').replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g,''))
+            .replace(/^Users(?:\s*[:/»›>]\s*|\s+)/i,'').trim();
+    }
+    function fixRenderedName(){
+        const el=document.querySelector('#wpram-profile.wpram-other .wpram-name');
+        if(!el)return;
+        const name=cleanProfileName(el.textContent);
+        if(name&&name!==el.textContent)el.textContent=name;
+    }
     function otherUsername(){
         const id=location.pathname.replace(/\/$/,'').split('/').pop();
         const suffix=new RegExp('\\s*\\(#'+id+'\\)\\s*$');
@@ -186,7 +199,7 @@
             const text=norm(e.textContent||'');
             if(!text||text.length>180||!suffix.test(text))continue;
             let name=text.replace(suffix,'').split(/[»›]/).pop().trim();
-            name=name.replace(/^Users(?:\s*[:/»›]\s*|\s+)/i,'').trim();
+            name=cleanProfileName(name);
             if(name&&name.length<=100&&!/^users$/i.test(name)){
                 const crumb=!!e.closest('.breadcrumb,.breadcrumbs,#breadcrumb,#breadcrumbs,nav[aria-label="breadcrumb"]')||/\bUsers\s*[»›]/i.test(text);
                 names.push({name,crumb});
@@ -196,7 +209,7 @@
         if(best)return best.name;
         const title=norm(document.title||'');
         const m=title.match(new RegExp('^(.{1,100}?)\\s*\\(#'+id+'\\)(?:\\s*[-–|].*)?$'));
-        return m?m[1].replace(/^Users(?:\s*[»›:/]\s*|\s+)/i,'').trim():'';
+        return m?cleanProfileName(m[1]):'';
     }
     function decorate(){
         const recent=heading('Recent activity');
@@ -226,7 +239,7 @@
     }
     function build(){
         decorate();
-        if(document.getElementById('wpram-profile')) return;
+        if(document.getElementById('wpram-profile')) {fixRenderedName();return;}
         const about=heading('About this user');
         const contact=heading('Contact');
         const source=dataAfter(about);
@@ -256,7 +269,7 @@
         const avatar=make('div','wpram-avatar');
         avatar.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>';
         const identity=make('div','wpram-identity');
-        const name=ownName||otherUsername()||('User #'+location.pathname.replace(/\/$/,'').split('/').pop());
+        const name=ownName||cleanProfileName(otherUsername())||('User #'+location.pathname.replace(/\/$/,'').split('/').pop());
         if(name) identity.append(make('div','wpram-name',name));
         const statusValue=make('div',name?'wpram-status':'wpram-name');
         valueInto(statusValue,status);identity.append(statusValue);
