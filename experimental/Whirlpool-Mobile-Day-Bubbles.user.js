@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Recent Activity Day Bubbles Preview
 // @namespace    wp-plus-preview
-// @version      1.3
+// @version      1.4
 // @description  Compact rounded day-range selectors on Recent Activity
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -14,7 +14,7 @@
     const style=document.createElement('style');
     style.id='wpdb-style';
     style.textContent=
-      'html body .wpdb-range{display:inline-flex!important;align-items:center!important;flex-wrap:wrap!important;gap:3px!important;max-width:100%!important;vertical-align:middle!important;font:500 11px/1.3 system-ui,sans-serif!important;padding-block:4px!important;margin-left:12px!important;max-width:calc(100% - 12px)!important;box-sizing:border-box!important;}' +
+      'html body .wpdb-range{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:3px!important;width:100%!important;max-width:100%!important;vertical-align:middle!important;font:500 11px/1.3 system-ui,sans-serif!important;padding:4px 0!important;margin:0!important;box-sizing:border-box!important;}' +
       'html body .wpdb-range .wpdb-day{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:20px!important;min-height:24px!important;padding:3px 4px!important;margin:0!important;border:1px solid #80808055!important;border-radius:999px!important;background:rgba(128,128,128,.09)!important;text-decoration:none!important;text-shadow:none!important;white-space:nowrap!important;font:500 11px/1 system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important;}' +
       'html body .wpdb-range .wpdb-day.wpdb-selected{border-color:currentColor!important;background:rgba(128,128,128,.22)!important;background:color-mix(in srgb,currentColor 14%,transparent)!important;font-weight:750!important;}' +
       'html body .wpdb-range .wpdb-day:active{background:rgba(128,128,128,.25)!important;}' +
@@ -57,9 +57,22 @@
         }
         const range=document.createElement('span');
         range.className='wpdb-range';
-        range.style.setProperty('margin-left','12px','important');
-        range.style.setProperty('padding-left','0','important');
-        range.style.setProperty('max-width','calc(100% - 12px)','important');
+        range.style.setProperty('display','flex','important');
+        range.style.setProperty('width','100%','important');
+        range.style.setProperty('justify-content','center','important');
+        range.style.setProperty('margin','0','important');
+        // If the selector is nested inside a dedicated cell, give its wrapper
+        // the full available width without altering adjacent reply columns.
+        const cell=host.closest('td,th');
+        if(cell&&clean(cell.textContent).toLowerCase()===expected.toLowerCase()){
+            cell.style.setProperty('text-align','center','important');
+            for(let p=host;p&&p!==cell;p=p.parentElement){
+                if(clean(p.textContent).toLowerCase()!==expected.toLowerCase())break;
+                p.style.setProperty('display','block','important');
+                p.style.setProperty('width','100%','important');
+                p.style.setProperty('box-sizing','border-box','important');
+            }
+        }
         range.setAttribute('role','group');
         range.setAttribute('aria-label','Recent activity date range');
         for(const n of days){
