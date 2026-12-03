@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Experimental — Thread Search
-// @version 1.1.0
+// @version 1.2.0
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
 // @run-at document-end
@@ -137,7 +137,7 @@ function open(){
 currentInfo=pageInfo(document,here);
 if(!dialog){
 dialog=mk('dialog');dialog.id='wps-thread-search';dialog.setAttribute('aria-label','WP+ Search thread');
-const header=mk('header');header.append(mk('h2','Search this thread'),btn('Close',()=>dialog.close()));
+const header=mk('header');header.append(mk('h2','Search this thread · v1.2'),btn('Close',()=>dialog.close()));
 query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
 author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
 scope=mk('select');scope.setAttribute('aria-label','Search range');
@@ -155,10 +155,10 @@ query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run(
 }
 if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');dialog.scrollTop=0;}
 }
-function mount(){if($('#wps-thread-button')||!$('.reply'))return;const first=$('.reply');const b=btn('⌕ Search thread',open);b.id='wps-thread-button';b.setAttribute('aria-label','Search this thread');const wrap=mk('div',null,'wps-entry');wrap.append(b);first.parentElement.insertBefore(wrap,first);}
+function mount(){if($('#wps-thread-button')||!$('.reply'))return;const first=$('.reply');const b=btn('⌕ Search thread',open);b.id='wps-thread-button';b.setAttribute('aria-label','Search this thread');b.title='WP+ Thread Search v1.2';const wrap=mk('div',null,'wps-entry');wrap.append(b);first.parentElement.insertBefore(wrap,first);}
 const style=mk('style');style.textContent=`
 #wps-thread-button{padding:7px 12px!important;border:1px solid #8887!important;border-radius:9px!important;background:transparent!important;color:inherit!important;font:600 13px system-ui,sans-serif!important;cursor:pointer}
-.wps-entry{display:flex;justify-content:flex-end;margin:6px 0}
+.wps-entry{display:flex!important;justify-content:center!important;width:100%!important;box-sizing:border-box!important;margin:8px 0!important}
 #wps-thread-search{width:min(94vw,580px)!important;max-height:86vh!important;overflow:auto!important;box-sizing:border-box!important;border:1px solid #80808088!important;border-radius:16px!important;background:#20242c!important;color:#f3f5f8!important;color-scheme:dark!important;padding:15px!important;font:15px/1.45 system-ui,sans-serif!important;overscroll-behavior:contain}
 #wps-thread-search::backdrop{background:#0008}html body #wps-thread-search,html body #wps-thread-search *{box-sizing:border-box;color:#f3f5f8!important;text-shadow:none!important}html body #wps-thread-search input::placeholder{color:#b8c1cd!important;opacity:1!important}html body #wps-thread-search select,html body #wps-thread-search option{background:#29333f!important;color:#f3f5f8!important}
 #wps-thread-search header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
