@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Day Bubble Font Preview
 // @namespace    wp-plus-preview
-// @version      1.0
+// @version      1.1
 // @description  Roboto Medium lettering for Day Bubbles v1.6
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -16,7 +16,7 @@
     style.textContent=`
       html body .wpdb-range .wpdb-day.wpdb-day {
         font-family: Roboto, system-ui, sans-serif !important;
-        font-size: 12px !important;
+        font-size: 11.5px !important;
         font-weight: 500 !important;
       }
       html body .wpdb-range .wpdb-day.wpdb-day.wpdb-selected {
