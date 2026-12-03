@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Navigation Drawer Modernisation Preview
 // @namespace    wp-plus-preview
-// @version      1.2
+// @version      1.3
 // @description  Modernise the native Whirlpool slide-out navigation
 // @match        https://forums.whirlpool.net.au/*
 // @match        https://whirlpool.net.au/*
@@ -15,10 +15,10 @@
     const style=document.createElement('style');
     style.id='wpnd-style';
     style.textContent=
-      'html body .wpnd-root{background:var(--wpm-surface,#202b42)!important;color:var(--wpm-text,#e8edf7)!important;font:14px/1.4 system-ui,sans-serif!important;}' +
-      'html body .wpnd-menu{box-sizing:border-box!important;margin:0!important;padding:8px 8px 10px!important;list-style:none!important;background:transparent!important;}' +
+      'html body .wpnd-root{--wpnd-surface:var(--wpm-surface,#202b42);--wpnd-text:var(--wpm-text,#e8edf7);background:var(--wpnd-surface)!important;color:var(--wpnd-text)!important;font:14px/1.4 system-ui,sans-serif!important;}' +
+      'html body .wpnd-menu{box-sizing:border-box!important;margin:0!important;padding:8px 8px 10px!important;list-style:none!important;background:var(--wpnd-surface,#202b42)!important;}' +
       'html body .wpnd-menu ul,html body .wpnd-menu ol{list-style:none!important;padding:2px 0 5px!important;margin:0!important;background:transparent!important;}' +
-      'html body .wpnd-menu li{list-style:none!important;margin:0!important;padding:0!important;background:transparent!important;background-image:none!important;border:0!important;color:inherit!important;}' +
+      'html body .wpnd-menu li{list-style:none!important;margin:0!important;padding:0!important;background:var(--wpnd-surface,#202b42)!important;background-image:none!important;border:0!important;color:inherit!important;}' +
       'html body .wpnd-menu li::marker{content:""!important}' +
       'html body .wpnd-root a.wpnd-link{box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:9px!important;min-height:37px!important;padding:8px 10px!important;margin:1px 0!important;border:0!important;border-radius:8px!important;background:transparent!important;background-image:none!important;color:var(--wpm-text,#e8edf7)!important;text-decoration:none!important;text-shadow:none!important;font:500 13px/1.3 system-ui,sans-serif!important;white-space:normal!important;overflow-wrap:anywhere!important;}' +
       'html body .wpnd-root a.wpnd-major{min-height:42px!important;padding:9px 10px!important;margin:5px 0!important;font-size:15px!important;font-weight:700!important;background:rgba(128,128,128,.13)!important;}' +
@@ -77,32 +77,33 @@
         return p;
     }
     function safe(e){
-        return e&&e!==document.body&&e!==document.documentElement&&
-          !e.querySelector('.reply, table a[href*="/thread/"], #wpm-nav, #wpe-panel, #wph-dashboard')&&
-          !e.closest('#wpe-panel,#wph-dashboard,#wpm-nav,.reply');
+        if(!e||e===document.body||e===document.documentElement||
+            e.matches('main,article,header,footer,#content,#main,#wrapper,#container,.page')||
+            e.closest('#wpe-panel,#wph-dashboard,#wpm-nav,.reply')||
+            e.querySelector('main,article,header,footer,#content,#main,.reply,#wpm-nav,#wpe-panel,#wph-dashboard,a[href*="/thread/"]'))return false;
+        // A drawer has short navigation labels, not news articles or topic listings.
+        if([...e.querySelectorAll('h1,h2,h3,h4')].some(h=>
+            !major.has(norm(h.textContent))&&!['local time','membership','big numbers'].includes(norm(h.textContent))))return false;
+        return norm(e.textContent).length<3000;
     }
     function majorNodes(scope){
-        return [...scope.querySelectorAll('a, h1,h2,h3,h4,h5,h6,span,div,li,dt,strong,b,button')]
+        return [...scope.querySelectorAll('a,h1,h2,h3,h4,h5,h6,span,div,li,dt,strong,b,button')]
             .filter(e=>major.has(norm(e.textContent))&&
                 ![...e.children].some(c=>major.has(norm(c.textContent))));
     }
     function findMenu(){
-        // The active section is sometimes a heading rather than a link.
-        // Only the active section's child links exist on the current page.
-        const nodes=majorNodes(document);
-        for(const item of nodes.filter(e=>norm(e.textContent)==='discussion forum')){
-            let p=item.parentElement;
-            for(let i=0;p&&i<10;i++,p=p.parentElement){
+        const core=['industry news','discussion forum','knowledge base'];
+        // Start from Industry News, not the duplicate Discussion Forum link
+        // embedded in the news page. Prefer the actual navigation list.
+        for(const item of majorNodes(document).filter(e=>norm(e.textContent)==='industry news')){
+            for(let p=item.parentElement,i=0;p&&i<8;p=p.parentElement,i++){
                 if(!safe(p))break;
+                if(!p.matches('ul,ol,nav,aside,div,section'))continue;
                 const names=new Set(majorNodes(p).map(e=>norm(e.textContent)));
-                // The public news menu can omit Private Messages entirely.
-                const core=['industry news','discussion forum','knowledge base'];
-                if(core.every(n=>names.has(n))){
-                    if(names.has('private messages'))return p;
-                    const links=new Set([...p.querySelectorAll('a[href]')].map(a=>norm(a.textContent)));
-                    if(links.has('submit news')||links.has('previous articles')||
-                        links.has('popular topics')||links.has('index'))return p;
-                }
+                if(!core.every(n=>names.has(n)))continue;
+                const links=[...p.querySelectorAll('a[href]')];
+                if(links.length>30)break;
+                if(p.matches('ul,ol')||p.querySelector('ul,ol'))return p;
             }
         }
         return null;
@@ -192,20 +193,21 @@
     function apply(){
         const menu=findMenu();
         if(!menu)return;
-        let root=menu;
-        for(let p=menu.parentElement,i=0;p&&i<5;i++,p=p.parentElement){
+        // Never walk to a generic page wrapper to obtain a background colour.
+        // Only style the menu itself; surrounding statistics are optional.
+        let statsRoot=menu;
+        for(let p=menu.parentElement,i=0;p&&i<4;i++,p=p.parentElement){
             if(!safe(p))break;
             const t=norm(p.textContent);
-            if(t.length>5500)break;
-            if(labels.every(l=>t.includes(l))){root=p;break;}
-            // An enclosing native navigation element is preferable to a bare list.
-            if(p.matches('nav,aside,#nav,#left,.sidebar'))root=p;
+            if(labels.every(l=>t.includes(l))&&p.querySelectorAll('a[href]').length<=38){
+                statsRoot=p;break;
+            }
         }
-        root.classList.add('wpnd-root');menu.classList.add('wpnd-menu');
+        menu.classList.add('wpnd-root','wpnd-menu');
         majorNodes(menu).forEach(decorateHeading);
         menu.querySelectorAll('a[href]').forEach(decorateLink);
         profile(menu);
-        addStats(root,menu);
+        addStats(statsRoot,menu);
     }
     let frame=0;
     function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;apply();});}
