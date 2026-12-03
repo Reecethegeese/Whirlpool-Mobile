@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Recent Activity Modernisation Preview
 // @namespace    wp-plus-preview
-// @version      1.0
+// @version      1.1
 // @description  Compact profile card and cleaner Recent Activity headings
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -149,12 +149,36 @@
     }
     function username(){
         const path=location.pathname.replace(/\/$/,'');
-        const links=[...document.querySelectorAll('a[href]')].filter(a=>{
-            try{return new URL(a.href).pathname.replace(/\/$/,'')===path;}catch{return false;}
-        });
-        const names=links.map(a=>norm(a.textContent).replace(/\s*\(#\d+\)\s*$/,''))
-            .filter(t=>t.length>1&&t.length<80&&!/^(?:home|recent activity|profile|user|users|my profile|\d+)$/i.test(t));
-        return names[0]||'';
+        const id=path.split('/').pop();
+        const marker=new RegExp('\\(\\s*#'+id+'\\s*\\)');
+        function clean(t){
+            t=norm(t).replace(marker,'').trim();
+            if(t.length<2||t.length>80||
+                /^(?:home|recent activity|profile|user|users|my profile|whims|wp\+|\d+)$/i.test(t)||
+                /^(?:go to|skip to|jump to|view profile|back to|show navigation)\b/i.test(t)) return '';
+            return t;
+        }
+        // Prefer the page's own username and numeric-ID breadcrumb.
+        const candidates=[...document.querySelectorAll('a,h1,h2,h3,.breadcrumb,.breadcrumbs,#breadcrumb,#breadcrumbs')];
+        for(const e of candidates){
+            const t=norm(e.textContent);
+            const m=marker.exec(t);
+            if(!m)continue;
+            const name=clean(t.slice(0,m.index).split(/[»›>]/).pop());
+            if(name)return name;
+        }
+        // Skip fragment links, including Whirlpool's accessibility shortcuts.
+        for(const a of document.querySelectorAll('a[href]')){
+            if(a.closest('#wpm-nav,#wpe-controls,#wph-dashboard,#wpe-panel'))continue;
+            try{
+                const u=new URL(a.href,location.href);
+                if(u.origin!==location.origin||u.pathname.replace(/\/$/,'')!==path||u.hash||u.search)continue;
+            }catch{continue;}
+            const name=clean(a.textContent);
+            if(name)return name;
+        }
+        // Status alone is better than an invented or unrelated username.
+        return '';
     }
     function decorate(){
         const recent=heading('Recent activity');
@@ -198,9 +222,9 @@
         const isOnline=online && /^user is online now\.?$/i.test(norm(online.value.textContent));
         const wrapper=make('section');wrapper.id='wpram-profile';
         const details=make('details','wpram-card');
-        try{details.open=localStorage.getItem('wpRecentActivityProfileCollapsed_v1')!=='1';}catch{details.open=true;}
+        try{details.open=localStorage.getItem('wpRecentActivityProfileCollapsed_v2')==='0';}catch{details.open=false;}
         details.addEventListener('toggle',()=>{
-            try{localStorage.setItem('wpRecentActivityProfileCollapsed_v1',details.open?'0':'1');}catch{}
+            try{localStorage.setItem('wpRecentActivityProfileCollapsed_v2',details.open?'0':'1');}catch{}
         });
         const summary=make('summary',null,'About this user');
         summary.append(make('span','wpram-chevron'));
