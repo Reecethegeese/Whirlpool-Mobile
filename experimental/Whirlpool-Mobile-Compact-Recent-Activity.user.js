@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Compact Recent Activity Preview
 // @namespace    wp-plus-preview
-// @version      1.1
+// @version      1.2
 // @description  Combine reply counts and reduce Recent Activity spacing
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -22,8 +22,8 @@
       'html body table.wpcr-table .wpcr-row>td{padding-top:7px!important;padding-bottom:7px!important;}' +
       'html body table.wpcr-table .wpcr-title{font-size:var(--wpcr-title-size,13px)!important;font-weight:650!important;}' +
       'html body table.wpcr-table .wpcr-title :is(b,strong,em,i,span){font-size:inherit!important;font-weight:650!important;}' +
-      'html body table.wpcr-table .wpcr-title-cell.wplp-cell{padding-left:calc(var(--wplp-base,8px) + 20px)!important;}' +
-      'html body table.wpcr-table .wpcr-title-cell .wplp-pin{width:16px!important;}' +
+      'html body table.wpcr-table .wpcr-title-cell.wplp-cell{padding-left:34px!important;}' +
+      'html body table.wpcr-table .wpcr-title-cell .wplp-pin{width:16px!important;left:11px!important;}' +
       'html body table.wpcr-table .wpcr-category-row{height:auto!important;min-height:0!important;}' +
       'html body table.wpcr-table .wpcr-category{height:auto!important;min-height:0!important;padding:10px 10px!important;text-align:left!important;vertical-align:middle!important;font:600 13px/1.25 system-ui,sans-serif!important;}' +
       'html body table.wpcr-table .wpcr-category :is(a,span,div,b,strong){text-align:left!important;font:inherit!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;}' +
@@ -66,7 +66,7 @@
         if(!cell)return;
         if(!title.classList.contains('wpcr-title')){
             const original=parseFloat(getComputedStyle(title).fontSize)||14;
-            title.style.setProperty('--wpcr-title-size',Math.max(11,original*.94).toFixed(2)+'px');
+            title.style.setProperty('--wpcr-title-size',Math.max(12,original*.94+1).toFixed(2)+'px');
             title.classList.add('wpcr-title');
         }
         cell.classList.add('wpcr-title-cell');
@@ -158,13 +158,67 @@
         }
         categories(table);
     }
+    function set(e,key,value){
+        if(e.style.getPropertyValue(key)!==value||e.style.getPropertyPriority(key)!=='important')
+            e.style.setProperty(key,value,'important');
+    }
+    function refine(table){
+        if(!table.classList.contains('wpcr-table'))return;
+        const rows=[...table.querySelectorAll('.wpcr-row')];
+        const first=rows.map(r=>r.querySelector('.wpcr-title')).find(Boolean);
+        const size=first?.style.getPropertyValue('--wpcr-title-size')||'14px';
+        for(const row of rows){
+            const title=row.querySelector('.wpcr-title');
+            const cell=row.querySelector('.wpcr-title-cell');
+            if(!title||!cell)continue;
+            // Enforce the same title origin even when native row classes differ.
+            set(cell,'padding-left','34px');
+            set(cell,'text-align','left');
+            set(cell,'position','relative');
+            for(const p of [title,...title.querySelectorAll('b,strong,em,i,span')]){
+                set(p,'font-size',size);
+                set(p,'font-weight','650');
+            }
+            set(title,'margin-left','0px');
+            set(title,'padding-left','0px');
+            for(let p=title.parentElement;p&&p!==cell;p=p.parentElement){
+                if(p.querySelector('.wpcr-title')!==title)break;
+                set(p,'margin-left','0px');
+                set(p,'padding-left','0px');
+                set(p,'text-indent','0px');
+                set(p,'text-align','left');
+            }
+            const pin=cell.querySelector('button.wph-pin[data-wph-pin]');
+            if(pin){
+                set(pin,'position','absolute');
+                set(pin,'left','11px');
+                set(pin,'width','16px');
+                set(pin,'margin','0px');
+                const line=title.getClientRects()[0],r=cell.getBoundingClientRect();
+                if(line)set(pin,'top',Math.max(0,line.top-r.top-cell.clientTop+(line.height-22)/2).toFixed(2)+'px');
+            }
+        }
+        const bubbles=table.querySelector('.wpdb-range');
+        if(bubbles){
+            // Day Bubbles v1.6 applies inline important centering; override it directly.
+            set(bubbles,'justify-content','flex-start');
+            set(bubbles,'padding-left','8px');
+            set(bubbles,'box-sizing','border-box');
+            const heading=[...document.querySelectorAll('h1,h2,h3,h4')].find(e=>norm(e.textContent)==='recentactivity');
+            if(heading){set(heading,'text-align','left');set(heading,'padding-left','8px');}
+        }
+    }
     function apply(){
-        for(const table of document.querySelectorAll('table'))merge(table);
+        for(const table of document.querySelectorAll('table')){
+            merge(table);
+            refine(table);
+        }
     }
     // Run after the public beta and existing previews have marked their cells.
     let frame=0;
     function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;apply();});}
     new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
     window.addEventListener('pageshow',schedule);
+    window.addEventListener('resize',schedule);
     [250,500,1000,1500,2500].forEach(ms=>setTimeout(schedule,ms));
 })();
