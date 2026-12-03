@@ -1,76 +1,81 @@
 // ==UserScript==
 // @name         WP+ Original Homepage Logo Preview
 // @namespace    wp-plus-preview
-// @version      1.1
-// @description  Keep the original forum index as the landing page, with WP+ dashboard available on demand
+// @version      1.2
+// @description  Separate native forum homepage from the WP+ dashboard
 // @match        https://forums.whirlpool.net.au/*
 // @grant        none
 // @run-at       document-start
 // ==/UserScript==
 (function(){
     'use strict';
-    if(window.__wpOriginalHomepagePreview)return;
-    window.__wpOriginalHomepagePreview=true;
+    if(window.__wpOriginalHomepageV12)return;
+    window.__wpOriginalHomepageV12=true;
     const bypass='wpmPublic_v1:wpDashboardOriginal_v1';
-    const isIndex=()=>/^\/(?:forum\/?)?$/.test(location.pathname)&&!location.search;
-    function closeDashboard(){
+    const indexPath=p=>/^\/(?:forum\/?)?$/.test(p);
+    const nativeIndex=indexPath(location.pathname)&&
+        (!location.search||new URLSearchParams(location.search).has('wp-original'));
+    let native=nativeIndex;
+    let observer=null;
+    let style=null;
+    function root(){return document.documentElement;}
+    function suppress(){
+        if(!native||!root())return;
+        if(!style){
+            style=document.createElement('style');
+            style.id='wpor-native-index';
+            style.textContent='html #wph-dashboard{display:none!important}';
+            (document.head||root()).append(style);
+        }
         const d=document.getElementById('wph-dashboard');
-        if(d)d.hidden=true;
-        document.documentElement?.classList.remove('wph-open');
+        if(d&&!d.hidden)d.hidden=true;
+        if(root().classList.contains('wph-open'))root().classList.remove('wph-open');
     }
-    // Suppress only the automatic opening on an index page load.
-    // Once handled (or explicitly requested), the dashboard is free to open again.
-    let pending=isIndex(), observer=null;
-    function finish(){
-        pending=false;
+    function allowDashboard(){
+        native=false;
         observer?.disconnect();
+        style?.remove();style=null;
     }
-    function initial(){
-        if(!pending)return;
-        const d=document.getElementById('wph-dashboard');
-        if(d&&!d.hidden&&document.documentElement?.classList.contains('wph-open')){
-            closeDashboard();
-            finish();
-        }
+    if(nativeIndex){
+        // Set the exact startup bypass consumed by the public beta.
+        try{sessionStorage.setItem(bypass,'1');}catch{}
+        observer=new MutationObserver(suppress);
+        observer.observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+        suppress();
     }
-    if(pending){
-        // Existing WP+ bypass works when this preview starts before the main suite.
-        // The observer handles the opposite injection order.
-        observer=new MutationObserver(initial);
-        observer.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
-        initial();
-        if(pending){
-            // Stop after startup so later intentional Home presses cannot be swallowed.
-            const stop=()=>setTimeout(()=>{initial();finish();},1500);
-            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',stop,{once:true});
-            else stop();
-        }
-    }
-    function brand(target){
-        const a=target?.closest?.('a[href]');
+    function isBrand(t){
+        const a=t?.closest?.('a[href]');
         if(!a||a.closest('.reply,#wph-dashboard,#wpm-nav,#wpe-panel,#wpe-controls,.wpnd-menu,.wpnd-root'))return false;
         const labels=[a.textContent,a.getAttribute('aria-label'),a.getAttribute('title'),a.querySelector('img')?.alt]
-          .map(t=>(t||'').replace(/\s+/g,' ').trim());
-        if(!labels.some(t=>/^whirlpool$/i.test(t)))return false;
+            .map(x=>(x||'').replace(/\s+/g,' ').trim());
         const r=a.getBoundingClientRect();
-        if(r.top+window.scrollY>180&&!a.closest('header,#header,#topbar,#top,.header,.topbar'))return false;
+        const inHeader=!!a.closest('header,#header,#topbar,#top,.header,.topbar');
+        if(!inHeader&&r.top+window.scrollY>120)return false;
+        if(r.width<=0||r.height<=0)return false;
         try{
             const u=new URL(a.href,location.href);
-            return ['forums.whirlpool.net.au','whirlpool.net.au','www.whirlpool.net.au'].includes(u.hostname)&&
-                /^\/(?:forum\/?)?$/.test(u.pathname);
+            if(!['forums.whirlpool.net.au','whirlpool.net.au','www.whirlpool.net.au'].includes(u.hostname)||!indexPath(u.pathname)||u.hash)return false;
+            return labels.some(t=>/^whirlpool(?:\s+(?:home|forums?))?$/i.test(t))||
+                (inHeader&&/logo|brand/i.test(a.id+' '+a.className));
         }catch{return false;}
     }
-    document.addEventListener('click',e=>{
+    // Capture on window, before native or WP+ element click handlers.
+    window.addEventListener('click',e=>{
         const t=e.target;
-        if(t?.closest?.('#wpm-nav,#wpe-panel,#wph-settings,#wpe-controls')){
-            if(pending){initial();finish();}
-            return; // Never block WP+ Home or settings.
+        if(t?.closest?.('#wpm-nav,#wph-settings,#wpe-panel,#wpe-controls')){
+            // Explicit WP+ actions are allowed to open the dashboard.
+            if(native)allowDashboard();
+            return;
         }
-        if(!brand(t)||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+        if(!isBrand(t)||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
         e.preventDefault();e.stopImmediatePropagation();
-        finish();
-        if(isIndex()){closeDashboard();return;}
+        if(nativeIndex){
+            const d=document.getElementById('wph-dashboard');if(d)d.hidden=true;
+            root()?.classList.remove('wph-open');
+            return;
+        }
         try{sessionStorage.setItem(bypass,'1');}catch{}
-        location.assign('https://forums.whirlpool.net.au/');
+        // isHome() in the public beta explicitly excludes URLs with a query.
+        location.assign('https://forums.whirlpool.net.au/?wp-original=1');
     },true);
 })();
