@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Experimental — Thread Search
-// @version 1.0.0
+// @version 1.0.1
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
 // @run-at document-end
@@ -41,7 +41,7 @@ if(!groups.length&&!modern&&current===1)knownLast=true;
 return {current,last:Math.max(last,current||1),knownLast};
 }
 function idOf(post){const direct=post.id.match(/^rr?(\d+)$/)?.[1];if(direct)return direct;for(const e of $$('[id],[name]',post)){const m=(e.id||e.getAttribute('name')||'').match(/^r(\d+)$/);if(m)return m[1];}for(let e=post.previousElementSibling,i=0;e&&i<3&&!e.matches('.reply');e=e.previousElementSibling,i++){const m=(e.id||e.getAttribute('name')||'').match(/^r(\d+)$/);if(m)return m[1];}return null;}
-function blockList(){try{const s=JSON.parse(localStorage.getItem('wpmPublic_v1:settings')||'null');if(!s||s.block===false)return new Set();return new Set(String(s.blocked||'').split('\n').map(x=>x.split(',')[0].trim()).filter(x=>/^\d+$/.test(x)));}catch{return new Set();}}
+function blockList(){try{const s=JSON.parse(localStorage.getItem('wpmPublic_v1:wpEnhancedSettings_v1')||'null');if(!s||s.block===false)return new Set();return new Set(String(s.blocked||'').split('\n').map(x=>x.split(',')[0].trim()).filter(x=>/^\d+$/.test(x)));}catch{return new Set();}}
 function extract(root,page,url,blocked,includeQuotes){
 const list=[];
 for(const post of $$('.reply',root)){
@@ -85,7 +85,8 @@ else{html=await res.text();if(html.length>MAX_BYTES)throw Error('Page too large'
 const template=document.createElement('template');template.innerHTML=html;const root=template.content;
 if(!$('.reply .replytext',root))throw Error('No readable posts on page '+p+' — search stopped');
 const info=pageInfo(root,url);
-if(info.current!==p)throw Error('Unexpected page number — search stopped');
+const marked=$$('#head_pagination [aria-current="page"],#foot_pagination [aria-current="page"],#head_pagination .current,#foot_pagination .current,#head_pagination .selected,#foot_pagination .selected',root).map(e=>normal(e.textContent)).filter(t=>/^[1-9]\d*$/.test(t));
+if(info.current!==p||marked.length&&marked.every(t=>Number(t)!==p))throw Error('Unexpected page number — search stopped');
 const entry={root,url};cache.set(p,entry);while(cache.size>10)cache.delete(cache.keys().next().value);return entry;
 }finally{clearTimeout(timeout);}
 }
@@ -97,10 +98,11 @@ if(query.value.length>160||name.length>80){status.textContent='Search text is to
 const signature=JSON.stringify([terms,name,quotes.checked]);
 if(!continuing||signature!==lastQuery){matches=new Map();checked=new Set();moreAt=null;lastQuery=signature;}
 currentInfo=pageInfo(document,here);
+const last=continuing?Math.max(currentInfo.last,searchEnd):currentInfo.last;
 const p=continuing?moreAt:Number(start.value);
-if(!Number.isSafeInteger(p)||p<1||p>currentInfo.last){status.textContent='Choose a page between 1 and '+currentInfo.last+'.';return;}
-const pages=boundedPages(p,currentInfo.last);
-searchEnd=currentInfo.last;moreAt=p;controller=new AbortController();const signal=controller.signal;
+if(!Number.isSafeInteger(p)||p<1||p>last){status.textContent='Choose a page between 1 and '+last+'.';return;}
+const pages=boundedPages(p,last);
+searchEnd=last;moreAt=p;controller=new AbortController();const signal=controller.signal;
 setBusy(true);render(terms);
 try{
 const blocked=blockList();
