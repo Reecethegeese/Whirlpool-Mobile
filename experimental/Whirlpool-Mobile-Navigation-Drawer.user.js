@@ -1,16 +1,21 @@
 // ==UserScript==
 // @name         WP+ Navigation Drawer Modernisation Preview
 // @namespace    wp-plus-preview
-// @version      1.3
+// @version      1.4
 // @description  Modernise the native Whirlpool slide-out navigation
 // @match        https://forums.whirlpool.net.au/*
-// @match        https://whirlpool.net.au/*
-// @match        https://www.whirlpool.net.au/*
+// @match        https://whirlpool.net.au/wiki/*
+// @match        https://www.whirlpool.net.au/wiki/*
 // @grant        none
 // @run-at       document-end
 // ==/UserScript==
 (function(){
     'use strict';
+    // Industry News uses a different page shell. Do not style it.
+    // Also guard at runtime in case a userscript manager retains older matches.
+    const onForum=location.hostname==='forums.whirlpool.net.au';
+    const onWiki=['whirlpool.net.au','www.whirlpool.net.au'].includes(location.hostname)&&/^\/wiki(?:\/|$)/i.test(location.pathname);
+    if(!onForum&&!onWiki)return;
     if(document.getElementById('wpnd-style'))return;
     const style=document.createElement('style');
     style.id='wpnd-style';
