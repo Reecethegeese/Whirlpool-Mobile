@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Settings Cleanup Preview
-// @version 1.0.0
+// @version 1.1.0
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Settings-Cleanup.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Settings-Cleanup.user.js
 // @match https://forums.whirlpool.net.au/*
@@ -391,9 +391,9 @@ function getSettings(){
 function cleanOptions(input,def){
     // Keep the legacy keys for backward-compatible backups; ignore old disabled values for core features.
     const fixed=def===modernDefaults?new Set(['header','compactThread','compactPosts']):
-        def===readingDefaults?new Set(['listings','categories']):new Set();
+        def===readingDefaults?new Set(['resume','refreshPosition','showResumePanel','listings','categories']):new Set();
     return Object.fromEntries(
-        Object.entries(def).map(([k,v])=>[k,fixed.has(k)?true:typeof input?.[k]==='boolean'?input[k]:v])
+        Object.entries(def).map(([k,v])=>[k,fixed.has(k)?v:typeof input?.[k]==='boolean'?input[k]:v])
     );
 }
 
@@ -2345,6 +2345,26 @@ padding-bottom:8px;
 #wpe-panel .wpr-content>h3{
 display:none!important;
 }
+#wpe-panel .wpe-footer{
+display:flex;
+flex-wrap:wrap;
+gap:8px;
+align-items:center;
+margin-top:10px;
+}
+#wpe-panel .wpe-footer>.wpr-category{
+flex:1 1 150px;
+min-width:0;
+margin:0;
+box-sizing:border-box;
+}
+#wpe-panel .wpe-footer>.wpr-category[open]{
+flex:1 0 100%;
+}
+#wpe-panel .wpe-footer>.wpe-footer-close{
+flex:0 0 auto;
+margin:0 0 0 auto;
+}
 `;
 
 // ==========================================
@@ -2659,7 +2679,6 @@ const categoryNames={
     'My own posts':'My posts',
     'My quoted posts':'Quoted You',
     'Media settings':'Media',
-    'User management':'User lists',
     'Appearance':'Typography and spacing',
     'Backup & Restore':'Backup and restore'
 };
@@ -2682,13 +2701,13 @@ function categorise(box){
     }
 
     for(const h of [...box.children]){
-        if(h.matches('#wpm-settings,#wpr-options,#wph-settings,#wpd-settings')){
-            wrapSection(box,h,[h],({'wpm-settings':'Modern interface','wpr-options':'Reading and layout','wph-settings':'Personal dashboard','wpd-settings':'Draft saving'})[h.id]);
+        if(h.matches('#wpm-settings,#wph-settings')){
+            wrapSection(box,h,[h],({'wpm-settings':'Modern interface','wph-settings':'Personal dashboard'})[h.id]);
         }else if(h.matches('h3')&&categoryNames[h.textContent.trim()]){
             const nodes=[h];
             let n=h.nextElementSibling;
 
-            while(n&&!n.matches('h2,h3,.wpr-category,#wpm-settings,#wpr-options,#wph-settings,#wpd-settings')){
+            while(n&&!n.matches('h2,h3,.wpr-category,#wpm-settings,#wph-settings,.wpe-footer')){
                 if(n.classList.contains('wpe-actions')&&h.textContent.trim()!=='Backup & Restore')break;
                 if(n.matches('button')&&/close settings/i.test(n.textContent))break;
 
@@ -2752,32 +2771,12 @@ function modernSettings(){
     return section;
 }
 
-function readingSettings(){
-    const section=make('section');
-    section.id='wpr-options';
-    section.append(make('h3','Reading and layout'));
-
-    for(const [k,label] of Object.entries({
-        resume:'Remember reading position',
-        refreshPosition:'Keep position when refreshing threads',
-        showResumePanel:'Show resume panel inside threads'
-    })){
-        extraToggle(section,k,label,reading,READING,applyReading);
-    }
-
-    section.append(
-        make('small','Changes save immediately. Reading positions are stored locally.'),
-        button('Clear reading history',()=>{
-            if(confirm('Clear all WP+ reading positions?')){
-                suspendReading();
-                write(HISTORY,{});
-                previous=null;
-                if(resumeBar)resumeBar.hidden=true;
-            }
-        })
-    );
-
-    return section;
+function clearReadingHistory(){
+    if(!confirm('Clear all WP+ reading positions?'))return;
+    suspendReading();
+    if(!write(HISTORY,{})){alert('Unable to clear reading history.');return;}
+    previous=null;
+    if(resumeBar)resumeBar.hidden=true;
 }
 
 // ==========================================
@@ -2828,7 +2827,6 @@ function isHome(){return /^\/(?:forum\/?)?$/.test(location.pathname)&&!location.
 function originalHome(){closeDashboard();if(isHome())return;try{sessionStorage.setItem(BYPASS,'1');}catch{}location.assign('/');}
 function dashboardHome(){if(dashboardEnabled)renderDashboard();else location.assign('/');}
 function dashboardResume(){
-    if(!reading.resume){alert('Enable Remember reading position in WP+ settings first.');return;}
     const data=read(HISTORY,{});const list=Object.entries(data||{}).filter(([k,v])=>v&&threadLink(v.url)?.id===k&&[v.time,v.y,v.offset].every(Number.isFinite)).sort((a,b)=>b[1].time-a[1].time);
     if(!list.length){alert('No reading position saved yet. Read and scroll through a thread first.');return;}
     const [id,pos]=list[0],u=new URL(pos.url);u.hash='';closeDashboard();cancelScroll();
@@ -2926,11 +2924,8 @@ html body .reply .wpm-toolbar.wpm-inline svg{display:none!important}html body .r
 `;
 
 const DRAFT_ENABLED='wpAutoDraftEnabled_v1';
-let setDraftEnabled=value=>write(DRAFT_ENABLED,value);
-function draftSettings(){const section=make('section');section.id='wpd-settings';section.append(make('h3','Automatic draft saving'));const row=make('label'),c=make('input');c.type='checkbox';c.id='wpd-enable';c.checked=read(DRAFT_ENABLED,true)!==false;c.addEventListener('change',()=>setDraftEnabled(c.checked));row.append(c,make('span','Automatically save drafts'));section.append(row,make('small','Tap ✓ Draft saved for recovery options. Draft text remains on this device and is not included in backups.'));return section;}
 function initDraft(){
     const PREFIX = 'wpDraftBackup_v1:';
-    const ENABLED = DRAFT_ENABLED;
 
     const url = new URL(location.href);
     const action = url.searchParams.get('action');
@@ -2966,15 +2961,13 @@ function initDraft(){
     let copyButton = null;
     let discardButton = null;
     let replaceButton = null;
-    let pauseButton = null;
 
     let lastValue = '';
     let locked = false;
     let timer = 0;
     let monitor = 0;
 
-    let enabled = read(ENABLED,true)!==false;
-    setDraftEnabled = value=>{if(enabled&&!value)saveDraft();enabled=value;write(ENABLED,enabled);if(enabled)saveDraft();updateStatus();};
+    // Draft recovery remains active regardless of older saved enable/disable preferences.
 
     // ======================================
     // LOCAL DRAFT STORAGE
@@ -3042,12 +3035,10 @@ function initDraft(){
         const draft=readDraft();
         restoreButton.hidden=!draft;copyButton.hidden=!draft;discardButton.hidden=!draft;
         restoreButton.disabled=!!editor.value.trim();
-        replaceButton.hidden=!locked||!editor.value.trim()||!enabled;
-        pauseButton.textContent=enabled?'Pause auto-save':'Resume auto-save';
-        status.textContent=!enabled?'Draft auto-save paused':locked&&draft?'↩ Previous draft available':draft?'✓ Draft saved':'';
-        status.classList.toggle('wpd-ok',enabled&&!locked&&!!draft);
+        replaceButton.hidden=!locked||!editor.value.trim();
+        status.textContent=locked&&draft?'↩ Previous draft available':draft?'✓ Draft saved':'';
+        status.classList.toggle('wpd-ok',!locked&&!!draft);
         toolbar.classList.toggle('wpd-idle',!status.textContent);
-        const toggle=$('#wpd-enable');if(toggle)toggle.checked=enabled;
     }
 
     // ======================================
@@ -3061,7 +3052,6 @@ function initDraft(){
         const text = editor.value;
 
         if (
-            !enabled ||
             locked ||
             text === lastValue
         ) {
@@ -3196,7 +3186,7 @@ function initDraft(){
 
     function replaceDraft() {
 
-        if (!enabled || !editor.value.trim()) return;
+        if (!editor.value.trim()) return;
 
         if (!confirm(
             'Replace the previous saved draft with your current reply?'
@@ -3257,18 +3247,12 @@ function initDraft(){
             replaceDraft
         );
 
-        pauseButton = makeButton(
-            'Pause auto-save',
-            () => setDraftEnabled(!enabled)
-        );
-
         toolbar.append(
             status,
             restoreButton,
             copyButton,
             discardButton,
-            replaceButton,
-            pauseButton
+            replaceButton
         );
 
         editor.after(toolbar);
@@ -3411,7 +3395,6 @@ function initDraft(){
 
         if (
             !draft &&
-            enabled &&
             editor.value.trim()
         ) {
             if(!writeDraft(editor.value))return;
@@ -3460,7 +3443,12 @@ const extraDefaults={
 };
 
 function exportExtras(){
-    return Object.fromEntries(Object.keys(extraDefaults).map(k=>[k,read(k,extraDefaults[k])]));
+    return Object.fromEntries(Object.keys(extraDefaults).map(k=>{
+        let value=read(k,extraDefaults[k]);
+        if(k===MODERN||k===READING)value=cleanOptions(value,extraDefaults[k]);
+        if(k===DRAFT_ENABLED)value=true;
+        return [k,value];
+    }));
 }
 
 function validateExtras(data){
@@ -3518,6 +3506,7 @@ function importExtras(data){
         let v=data[k];
 
         if(k===MODERN||k===READING)v=cleanOptions(v,extraDefaults[k]);
+        if(k===DRAFT_ENABLED)v=true;
 
         if(k===HISTORY){
             v=Object.fromEntries(Object.entries(v).sort((a,b)=>b[1].time-a[1].time).slice(0,120));
@@ -3608,7 +3597,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Settings Cleanup Preview 1.0 — based on Public Beta 3.1. Update checks refer to the public beta.'));
+    section.append(make('h3','Software updates'),make('small','Installed: Settings Cleanup Preview 1.1 — based on Public Beta 3.1. Update checks refer to the public beta.'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -3653,7 +3642,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','Whirlpool+ Mobile — Settings Cleanup Preview 1.0'),wpUpdateSettings());
+    box.append(make('h2','Whirlpool+ Mobile — Settings Cleanup Preview 1.1'),wpUpdateSettings());
 
     const fields={};
 
@@ -3732,7 +3721,7 @@ function menu(){
 
     note('Themes apply instantly and save automatically.');
 
-    box.append(modernSettings(),readingSettings(),dashboardSettings(),draftSettings());
+    box.append(modernSettings(),dashboardSettings());
 
     // General features
 
@@ -3774,6 +3763,8 @@ function menu(){
     note('Collapsed mode keeps usernames and Unblock buttons visible. Temporary reveals affect only that comment and are forgotten after reloading.');
 
     note('Quotes from blocked users remain visible in your own comments.');
+    field('blocked','Blocked users','textarea');
+    note('One user per line: numeric ID, exact username.');
 
     // Favourites
 
@@ -3784,6 +3775,8 @@ function menu(){
 
     field('goldWidth','Favourite border thickness (px)','number');
     field('goldColour','Favourite border colour','color');
+    field('fav','Favourite users','textarea');
+    note('One user per line: numeric ID, exact username.');
 
     // Own posts
 
@@ -3821,15 +3814,6 @@ function menu(){
     });
 
     note('Disabling CSP reduces website security. Save and reload to apply. Automatic images contact external image hosts without asking.');
-
-    // User lists
-
-    heading('User management');
-
-    note('One user per line: numeric ID, exact username.');
-
-    field('blocked','Blocked users','textarea');
-    field('fav','Favourite users','textarea');
 
     // Appearance
 
@@ -3873,16 +3857,6 @@ function menu(){
         button('Save & reload',()=>{
             const next=readFields();
             if(next&&saveSettings(next,theme))location.reload();
-        }),
-
-        button('Close',()=>{
-            panel.hidden=true;
-        }),
-
-        button('Restore defaults',()=>{
-            if(!confirm('Reset main-suite settings and user lists? Saved posts, reading history and interface settings will remain.'))return;
-
-            if(saveSettings(defaults,'original'))location.reload();
         })
     );
 
@@ -3891,6 +3865,7 @@ function menu(){
     // Universal backup
 
     heading('Backup & Restore');
+    const backupHeading=box.lastElementChild;
 
     note('Back up WP+ preferences, pinned discussions, saved post links and reading positions. Older backups remain compatible. Private draft text stays local and is not exported.');
 
@@ -4057,11 +4032,20 @@ function menu(){
 
     note('Backups include preferences, pins, saved post links and reading history, not draft text or the userscript code. Both download formats contain the same JSON backup data. To restore pasted text, paste it into the box, select Restore from pasted text and tap Restore backup.');
 
-    note('Finish any reply drafts before saving, blocking, unblocking or importing settings.');
+    const maintenance=make('div',null,'wpe-actions');
+    maintenance.append(
+        button('Clear reading history',clearReadingHistory),
+        button('Restore defaults',()=>{
+            if(!confirm('Reset main-suite settings and user lists? Saved posts, reading history and interface settings will remain.'))return;
+            if(saveSettings(defaults,'original'))location.reload();
+        })
+    );
+    box.append(maintenance);
+    note('Reading history and drafts are stored locally. Finish any reply drafts before saving, blocking, unblocking or importing settings.');
 
-    box.append(button('Close settings',()=>{
-        panel.hidden=true;
-    }));
+    const closeSettings=button('Close settings',()=>{panel.hidden=true;});
+    closeSettings.classList.add('wpe-footer-close');
+    box.append(closeSettings);
 
     panel.append(box);
 
@@ -4088,6 +4072,12 @@ function menu(){
     wpUpdateDot();
 
     categorise(box);
+    const backupSection=backupHeading.closest('details');
+    if(backupSection){
+        const footer=make('div',null,'wpe-footer');
+        box.insertBefore(footer,backupSection);
+        footer.append(backupSection,closeSettings);
+    }
 }
 
 // ==========================================
