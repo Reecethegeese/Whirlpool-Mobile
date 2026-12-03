@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Recent Activity Modernisation Preview
 // @namespace    wp-plus-preview
-// @version      1.2
+// @version      1.3
 // @description  Compact profile card and cleaner Recent Activity headings
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -81,6 +81,24 @@
         #wpram-profile .wpram-stat.wpram-key .wpram-value {font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
         #wpram-profile .wpram-full {grid-column:1/-1}
         #wpram-profile a {overflow-wrap:anywhere}
+        #wpram-profile.wpram-other .wpram-aura-long .wpram-value {
+            font-size:13px!important;line-height:1.3!important;overflow-wrap:normal;word-break:normal;
+        }
+        #wpram-profile.wpram-other .wpram-offline {
+            display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:1.25;
+            font-weight:500;border:1px solid #80808055;border-radius:999px;padding:3px 7px;
+            background:#80808012;color:inherit;max-width:100%;box-sizing:border-box;
+            margin-top:6px;white-space:normal;
+        }
+        #wpram-profile.wpram-other .wpram-offline .wpram-dot {background:#808080}
+        #wpram-profile.wpram-other .wpram-contact .wpram-value,
+        #wpram-profile.wpram-other .wpram-contact .wpram-value * {
+            font-size:12px!important;line-height:1.4!important;font-weight:500!important;
+        }
+        #wpram-profile.wpram-other .wpram-contact .wpram-value p {margin:3px 0!important}
+        #wpram-profile.wpram-other .wpram-messages .wpram-value {
+            display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+        }
         html body .wpram-heading {font-size:20px!important;line-height:1.3!important;margin-block:12px 8px!important}
         html body .wpram-category {
             text-align:left!important;font:650 13px/1.3 system-ui,sans-serif!important;
@@ -159,6 +177,27 @@
         }catch{}
         return '';
     }
+    function otherUsername(){
+        const id=location.pathname.replace(/\/$/,'').split('/').pop();
+        const suffix=new RegExp('\\s*\\(#'+id+'\\)\\s*$');
+        const selectors='.breadcrumb,.breadcrumbs,#breadcrumb,#breadcrumbs,nav[aria-label="breadcrumb"],h1,h2,a,span,li,div';
+        const names=[];
+        for(const e of document.querySelectorAll(selectors)){
+            const text=norm(e.textContent||'');
+            if(!text||text.length>180||!suffix.test(text))continue;
+            let name=text.replace(suffix,'').split(/[»›]/).pop().trim();
+            name=name.replace(/^Users\s*[:/]\s*/i,'').trim();
+            if(name&&name.length<=100&&!/^users$/i.test(name)){
+                const crumb=!!e.closest('.breadcrumb,.breadcrumbs,#breadcrumb,#breadcrumbs,nav[aria-label="breadcrumb"]')||/\bUsers\s*[»›]/i.test(text);
+                names.push({name,crumb});
+            }
+        }
+        const best=names.find(n=>n.crumb)||names[0];
+        if(best)return best.name;
+        const title=norm(document.title||'');
+        const m=title.match(new RegExp('^(.{1,100}?)\\s*\\(#'+id+'\\)(?:\\s*[-–|].*)?$'));
+        return m?m[1].replace(/^Users\s*[»›:/]\s*/i,'').trim():'';
+    }
     function decorate(){
         const recent=heading('Recent activity');
         recent?.classList.add('wpram-heading');
@@ -199,7 +238,12 @@
         const status=all.find(x=>keyOf(x)==='status');
         const online=all.find(x=>keyOf(x)==='online');
         const isOnline=online && /^user is online now\.?$/i.test(norm(online.value.textContent));
-        const wrapper=make('section');wrapper.id='wpram-profile';
+        const ownName=username();
+        const other=!ownName;
+        const offlineText=other&&online&&!isOnline?norm(online.value.textContent):'';
+        const lastSeen=offlineText.match(/^user was last online\s+(.+?)\.?$/i);
+        const offlineBadge=lastSeen?'Last seen '+lastSeen[1]:(/^user is (?:currently )?offline\.?$/i.test(offlineText)?'Offline':'');
+        const wrapper=make('section',other?'wpram-other':null);wrapper.id='wpram-profile';
         const details=make('details','wpram-card');
         try{details.open=localStorage.getItem('wpRecentActivityProfileCollapsed_v2')==='0';}catch{details.open=false;}
         details.addEventListener('toggle',()=>{
@@ -212,10 +256,15 @@
         const avatar=make('div','wpram-avatar');
         avatar.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>';
         const identity=make('div','wpram-identity');
-        const name=username();
+        const name=ownName||otherUsername()||('User #'+location.pathname.replace(/\/$/,'').split('/').pop());
         if(name) identity.append(make('div','wpram-name',name));
         const statusValue=make('div',name?'wpram-status':'wpram-name');
         valueInto(statusValue,status);identity.append(statusValue);
+        if(offlineBadge){
+            const badge=make('span','wpram-offline',offlineBadge);
+            badge.prepend(make('span','wpram-dot'));
+            badge.title=offlineText;identity.append(badge);
+        }
         header.append(avatar,identity);
         if(isOnline){
             const badge=make('span','wpram-online','Online');
@@ -224,15 +273,31 @@
         }
         const grid=make('div','wpram-grid');
         const rank=e=>({'post count':0,'aura':1,'city':2,'joined':3}[keyOf(e)]??4);
-        for(const field of all.filter(e=>e!==status&&!(isOnline&&e===online)).sort((a,b)=>rank(a)-rank(b))){
+        for(const field of all.filter(e=>e!==status&&!((isOnline||offlineBadge)&&e===online)).sort((a,b)=>rank(a)-rank(b))){
             const key=keyOf(field);
             const primary=key==='post count'||key==='aura';
             const item=make('div','wpram-stat'+(primary?' wpram-key':'')+(rank(field)===4?' wpram-full':''));
-            item.append(make('div','wpram-label',({'city':'Location','joined':'Member since'}[key]||field.label)));
+            const messageField=/^private\s*messages$/.test(key);
+            if(other&&contactFields?.includes(field))item.classList.add('wpram-contact');
+            if(other&&messageField)item.classList.add('wpram-contact','wpram-messages');
+            item.append(make('div','wpram-label',({'city':'Location','joined':'Member since'}[key]||(messageField?'Private messages':field.label))));
             const value=make('div','wpram-value');
             const raw=norm(field.value.textContent);
+            if(other&&key==='aura'&&raw.length>10)item.classList.add('wpram-aura-long');
             if(key==='post count' && /^\d+$/.test(raw)) value.textContent=Number(raw).toLocaleString('en-AU');
-            else valueInto(value,field);
+            else if(other&&messageField){
+                const links=[...field.value.querySelectorAll('a[href]')];
+                const remainder=field.value.cloneNode(true);
+                remainder.querySelectorAll('a,br').forEach(e=>e.remove());
+                if(links.length&&!norm(remainder.textContent)){
+                    for(const a of links){
+                        const copy=a.cloneNode(true);
+                        copy.removeAttribute('id');
+                        copy.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+                        value.append(copy);
+                    }
+                }else valueInto(value,field);
+            } else valueInto(value,field);
             item.append(value);grid.append(item);
         }
         inner.append(header,grid);details.append(summary,inner);wrapper.append(details);
