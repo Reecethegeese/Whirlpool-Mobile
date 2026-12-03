@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         WP+ Combined Replies Preview
 // @namespace    wp-plus-preview
-// @version      1.0
-// @description  Stack Total and User Replies without changing the original activity styling
+// @version      1.1
+// @description  Independently stack Total and User Replies on Recent Activity
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
 // @run-at       document-end
@@ -41,12 +41,12 @@
         return span;
     }
     function merge(table){
-        // Wait until the separate alignment preview has run, so its layout
-        // survives removal of the User Replies heading.
-        if(table.classList.contains('wpco-table')||!table.classList.contains('wpra-align-table'))return;
+        // Identify the native activity table by its headings and thread rows.
+        // Neither the alignment nor day-bubble preview is required.
+        if(table.classList.contains('wpco-table'))return;
         const rows=[...table.rows];
         const header=rows.find(r=>['totalreplies','userreplies','last'].every(n=>[...r.cells].some(c=>norm(c.textContent)===n)));
-        if(!header||!header.querySelector('.wpdb-range'))return;
+        if(!header)return;
         const [total,user,last]=['totalreplies','userreplies','last'].map(n=>[...header.cells].find(c=>norm(c.textContent)===n));
         if(!total||!user||total.colSpan!==1||user.colSpan!==1||total.nextElementSibling!==user||
            total.querySelector('a,button,input')||user.querySelector('a,button,input')||
@@ -86,10 +86,13 @@
             t.append(stack);t.classList.add('wpco-count');u.remove();
         }
     }
-    function apply(){for(const t of document.querySelectorAll('table.wpra-align-table'))merge(t);}
+    function apply(){for(const t of document.querySelectorAll('table'))merge(t);}
+    // A short initial grace period lets any optional alignment preview mark
+    // the original columns before they are merged. It is not a dependency.
+    const readyAt=performance.now()+350;
     let frame=0;
-    function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;apply();});}
+    function schedule(){if(frame||performance.now()<readyAt)return;frame=requestAnimationFrame(()=>{frame=0;apply();});}
     new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
     window.addEventListener('pageshow',schedule);
-    [0,250,500,1000,1500,2500,4000].forEach(ms=>setTimeout(schedule,ms));
+    [350,500,1000,1500,2500,4000].forEach(ms=>setTimeout(schedule,ms));
 })();
