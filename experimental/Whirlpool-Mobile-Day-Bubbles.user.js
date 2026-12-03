@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Recent Activity Day Bubbles Preview
 // @namespace    wp-plus-preview
-// @version      1.0
+// @version      1.1
 // @description  Compact rounded day-range selectors on Recent Activity
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -15,8 +15,7 @@
     style.id='wpdb-style';
     style.textContent=
       'html body .wpdb-range{display:inline-flex!important;align-items:center!important;flex-wrap:wrap!important;gap:3px!important;max-width:100%!important;vertical-align:middle!important;font:500 11px/1.3 system-ui,sans-serif!important;padding-block:4px!important;}' +
-      'html body .wpdb-range .wpdb-label{font-size:11px!important;white-space:nowrap!important;opacity:.8!important;color:inherit!important;}' +
-      'html body .wpdb-range .wpdb-day{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:20px!important;min-height:24px!important;padding:3px 5px!important;margin:0!important;border:1px solid #80808055!important;border-radius:999px!important;background:rgba(128,128,128,.09)!important;text-decoration:none!important;text-shadow:none!important;white-space:nowrap!important;font:500 11px/1 system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important;}' +
+      'html body .wpdb-range .wpdb-day{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:20px!important;min-height:24px!important;padding:3px 4px!important;margin:0!important;border:1px solid #80808055!important;border-radius:999px!important;background:rgba(128,128,128,.09)!important;text-decoration:none!important;text-shadow:none!important;white-space:nowrap!important;font:500 11px/1 system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important;}' +
       'html body .wpdb-range .wpdb-day.wpdb-selected{border-color:currentColor!important;background:rgba(128,128,128,.22)!important;background:color-mix(in srgb,currentColor 14%,transparent)!important;font-weight:750!important;}' +
       'html body .wpdb-range .wpdb-day:active{background:rgba(128,128,128,.25)!important;}' +
       'html body .wpdb-range .wpdb-day:focus-visible{outline:2px solid currentColor!important;outline-offset:1px!important;}';
@@ -58,10 +57,8 @@
         }
         const range=document.createElement('span');
         range.className='wpdb-range';
-        function label(t){
-            const e=document.createElement('span');e.className='wpdb-label';e.textContent=t;return e;
-        }
-        range.append(label('Last'));
+        range.setAttribute('role','group');
+        range.setAttribute('aria-label','Recent activity date range');
         for(const n of days){
             const a=map.get(n)||document.createElement('span');
             // Parentheses are only decoration; preserve any nested link markup if possible.
@@ -71,12 +68,12 @@
                 while((node=walker.nextNode()))node.nodeValue=node.nodeValue.replace(/[()]/g,'');
             }
             if(!map.has(n))a.textContent=n;
+            a.append(document.createTextNode('d'));
             a.classList.add('wpdb-day');
             if(n===selected){a.classList.add('wpdb-selected');if(!a.hasAttribute('aria-current'))a.setAttribute('aria-current','true');}
             if(!a.hasAttribute('aria-label'))a.setAttribute('aria-label','Last '+n+(n==='1'?' day':' days'));
             range.append(a);
         }
-        range.append(label('days'));
         host.replaceChildren(range);
     }
     let frame=0;
