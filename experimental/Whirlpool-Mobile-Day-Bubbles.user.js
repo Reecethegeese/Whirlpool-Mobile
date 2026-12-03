@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Recent Activity Day Bubbles Preview
 // @namespace    wp-plus-preview
-// @version      1.1
+// @version      1.2
 // @description  Compact rounded day-range selectors on Recent Activity
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -14,7 +14,7 @@
     const style=document.createElement('style');
     style.id='wpdb-style';
     style.textContent=
-      'html body .wpdb-range{display:inline-flex!important;align-items:center!important;flex-wrap:wrap!important;gap:3px!important;max-width:100%!important;vertical-align:middle!important;font:500 11px/1.3 system-ui,sans-serif!important;padding-block:4px!important;}' +
+      'html body .wpdb-range{display:inline-flex!important;align-items:center!important;flex-wrap:wrap!important;gap:3px!important;max-width:100%!important;vertical-align:middle!important;font:500 11px/1.3 system-ui,sans-serif!important;padding-block:4px!important;padding-inline-start:10px!important;box-sizing:border-box!important;}' +
       'html body .wpdb-range .wpdb-day{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:20px!important;min-height:24px!important;padding:3px 4px!important;margin:0!important;border:1px solid #80808055!important;border-radius:999px!important;background:rgba(128,128,128,.09)!important;text-decoration:none!important;text-shadow:none!important;white-space:nowrap!important;font:500 11px/1 system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important;}' +
       'html body .wpdb-range .wpdb-day.wpdb-selected{border-color:currentColor!important;background:rgba(128,128,128,.22)!important;background:color-mix(in srgb,currentColor 14%,transparent)!important;font-weight:750!important;}' +
       'html body .wpdb-range .wpdb-day:active{background:rgba(128,128,128,.25)!important;}' +
