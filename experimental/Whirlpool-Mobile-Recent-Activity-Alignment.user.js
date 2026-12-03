@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         WP+ Recent Activity Alignment Preview
 // @namespace    wp-plus-preview
-// @version      1.0
-// @description  Align the original Recent Activity layout and retain separate reply columns
+// @version      1.1
+// @description  Align Recent Activity with either separate or stacked reply columns
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
 // @run-at       document-end
@@ -23,7 +23,14 @@
     (document.head||document.documentElement).appendChild(style);
     const norm=s=>(s||'').replace(/\s+/g,'').toLowerCase();
     const num=/^\d[\d,.]*[km]?$/i;
-    const names=['totalreplies','userreplies','last'];
+    function headingKind(c){
+        const label=norm(c.textContent).replace(/[^a-z]/g,'');
+        if(c.classList.contains('wpco-heading')||label==='totalyours')return 'combined';
+        if(['totalreplies','total'].includes(label))return 'total';
+        if(['userreplies','yourreplies','user','yours'].includes(label))return 'user';
+        if(['last','lastreply','lastpost'].includes(label))return 'last';
+        return '';
+    }
     function set(e,k,v){
         if(e.style.getPropertyValue(k)!==v||e.style.getPropertyPriority(k)!=='important')
             e.style.setProperty(k,v,'important');
@@ -45,9 +52,14 @@
     }
     function align(table){
         const rows=[...table.rows];
-        const head=rows.find(r=>names.every(n=>[...r.cells].some(c=>norm(c.textContent)===n)));
+        const head=rows.find(r=>{
+            const kinds=[...r.cells].map(headingKind);
+            return kinds.includes('last')&&(kinds.includes('combined')||(kinds.includes('total')&&kinds.includes('user')));
+        });
         if(!head)return;
-        const headings=names.map(n=>[...head.cells].find(c=>norm(c.textContent)===n));
+        const combined=[...head.cells].some(c=>headingKind(c)==='combined');
+        const names=combined?['combined','last']:['total','user','last'];
+        const headings=names.map(n=>[...head.cells].find(c=>headingKind(c)===n));
         if(headings.some(c=>!c||c.colSpan!==1))return;
         const data=rows.map(r=>({row:r,title:titleOf(r)})).filter(x=>x.title);
         if(!data.length)return;
@@ -65,9 +77,9 @@
             set(bubbles,'justify-content','flex-start');
             set(bubbles,'padding-left','10px');
             set(bubbles,'box-sizing','border-box');
-            const heading=[...document.querySelectorAll('h1,h2,h3,h4')].find(e=>norm(e.textContent)==='recentactivity');
-            if(heading){set(heading,'text-align','left');set(heading,'padding-left','10px');}
         }
+        const heading=[...document.querySelectorAll('h1,h2,h3,h4')].find(e=>norm(e.textContent)==='recentactivity');
+        if(heading){set(heading,'text-align','left');set(heading,'padding-left','10px');}
         for(const {row,title} of data){
             const cell=title.closest('td,th');
             if(!cell)continue;
@@ -89,9 +101,9 @@
                 const line=title.getClientRects()[0],bounds=cell.getBoundingClientRect();
                 if(line)set(pin,'top',Math.max(0,line.top-bounds.top-cell.clientTop+(line.height-22)/2).toFixed(2)+'px');
             }
-            for(const i of indexes.slice(0,2)){
+            for(const i of indexes.slice(0,combined?1:2)){
                 const c=at(row,i);
-                if(c&&num.test(c.textContent.trim())){
+                if(c&&(c.classList.contains('wpco-count')||num.test(c.textContent.trim()))){
                     c.classList.add('wpra-reply-value');
                     set(c,'text-align','center');set(c,'vertical-align','middle');
                 }
@@ -122,5 +134,6 @@
     new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
     window.addEventListener('pageshow',schedule);
     window.addEventListener('resize',schedule);
-    [0,250,500,1000,1500,2500].forEach(ms=>setTimeout(schedule,ms));
+    apply();
+    [100,250,500,1000,1500,2500].forEach(ms=>setTimeout(schedule,ms));
 })();
