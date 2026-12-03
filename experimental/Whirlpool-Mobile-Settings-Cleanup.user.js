@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Settings Cleanup Preview
-// @version 1.1.0
+// @version 1.2.0
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Settings-Cleanup.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Settings-Cleanup.user.js
 // @match https://forums.whirlpool.net.au/*
@@ -2363,7 +2363,12 @@ flex:1 0 100%;
 }
 #wpe-panel .wpe-footer>.wpe-footer-close{
 flex:0 0 auto;
-margin:0 0 0 auto;
+margin:0;
+}
+#wpe-panel .wpe-primary-action>button{
+width:100%!important;
+box-sizing:border-box;
+text-align:center;
 }
 `;
 
@@ -3597,7 +3602,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Settings Cleanup Preview 1.1 — based on Public Beta 3.1. Update checks refer to the public beta.'));
+    section.append(make('h3','Software updates'),make('small','Installed: Settings Cleanup Preview 1.2 — based on Public Beta 3.1. Update checks refer to the public beta.'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -3631,6 +3636,261 @@ function wpUpdateSettings(){
     return section;
 }
 
+// Integrated experimental modules, initialized only after the preview settings panel exists.
+// The original standalone guard names prevent duplicate listeners if an add-on is still enabled.
+function startIntegratedSwipe(){
+(function () {
+    'use strict';
+    if (window.__wpSettingsSwipeDismiss) return;
+    window.__wpSettingsSwipeDismiss = true;
+
+    const style = document.createElement('style');
+    style.textContent = `
+        #wpe-panel .wpe-box { overscroll-behavior-y: contain; }
+        #wpe-panel .wpe-box > .wp-swipe-handle {
+            display:flex!important; align-items:center!important;
+            justify-content:center!important; width:100%!important;
+            height:22px!important; padding:0!important;
+            margin:-7px 0 6px!important; border:0!important;
+            background:transparent!important; box-shadow:none!important;
+            touch-action:none!important; cursor:pointer;
+        }
+        #wpe-panel .wp-swipe-handle::before {
+            content:''; display:block; width:38px; height:4px;
+            border-radius:5px; background:currentColor; opacity:.5;
+        }
+        #wpe-panel .wpe-box.wp-swipe-drag {
+            transform:translateY(var(--wp-swipe-distance,0px))!important;
+            transition:none!important;
+        }
+    `;
+    (document.head || document.documentElement).append(style);
+
+    function panel() {
+        return document.getElementById('wpe-panel');
+    }
+    function mount() {
+        const p = panel();
+        const box = p?.querySelector('.wpe-box');
+        if (!box || box.querySelector('.wp-swipe-handle')) return;
+        const handle = document.createElement('button');
+        handle.type = 'button';
+        handle.className = 'wp-swipe-handle';
+        handle.setAttribute('aria-label','Swipe down or tap to close settings');
+        handle.addEventListener('click', () => { p.hidden = true; });
+        box.prepend(handle);
+    }
+
+    let gesture = null;
+    function reset(close = false) {
+        const g = gesture;
+        gesture = null;
+        if (!g) return;
+        g.box.classList.remove('wp-swipe-drag');
+        g.box.style.removeProperty('--wp-swipe-distance');
+        if (close) g.panel.hidden = true;
+    }
+
+    document.addEventListener('touchstart', e => {
+        reset();
+        if (e.touches.length !== 1) return;
+        const p = panel();
+        const box = p?.querySelector('.wpe-box');
+        const target = e.target instanceof Element ? e.target : null;
+        if (!p || p.hidden || !box || !target || !box.contains(target)) return;
+        const handle = !!target.closest('.wp-swipe-handle');
+        if (!handle && (
+            box.scrollTop > 2 ||
+            target.closest('button,a,input,textarea,select,label,summary,[contenteditable], [role="button"]')
+        )) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed) return;
+        const t = e.touches[0];
+        gesture = { panel:p, box, id:t.identifier, x:t.clientX, y:t.clientY, dragging:false, distance:0 };
+    }, {capture:true, passive:true});
+
+    document.addEventListener('touchmove', e => {
+        const g = gesture;
+        if (!g) return;
+        if (g.panel.hidden || e.touches.length !== 1 || g.box.scrollTop > 2) {
+            reset(); return;
+        }
+        const t = Array.from(e.touches).find(t => t.identifier === g.id);
+        if (!t) { reset(); return; }
+        const dx = t.clientX - g.x;
+        const dy = t.clientY - g.y;
+        if (!g.dragging) {
+            if (dy < -8 || Math.abs(dx) > Math.max(12,dy)) { reset(); return; }
+            if (dy < 8) return;
+            if (!e.cancelable) { reset(); return; }
+            g.dragging = true;
+            g.box.classList.add('wp-swipe-drag');
+        }
+        if (!e.cancelable) { reset(); return; }
+        e.preventDefault();
+        g.distance = Math.max(0,dy);
+        g.box.style.setProperty('--wp-swipe-distance',Math.min(g.distance*.8,220)+'px');
+    }, {capture:true, passive:false});
+
+    document.addEventListener('touchend', e => {
+        const g = gesture;
+        if (!g) return;
+        if (!Array.from(e.changedTouches).some(t => t.identifier === g.id)) return;
+        if (g.dragging && e.cancelable) e.preventDefault();
+        reset(g.dragging && g.distance >= 90);
+    }, {capture:true, passive:false});
+    document.addEventListener('touchcancel', () => reset(), {capture:true, passive:true});
+    window.addEventListener('pagehide', () => reset());
+    mount();
+    if (document.body) {
+        new MutationObserver(mount).observe(document.body,{childList:true});
+    } else {
+        document.addEventListener('DOMContentLoaded', () => {
+            mount();
+            new MutationObserver(mount).observe(document.body,{childList:true});
+        }, {once:true});
+    }
+})();
+}
+function startIntegratedReplySound(){
+(function(){
+    'use strict';
+    // Disable the original reply sound experiment before enabling this variant.
+    if(window.__wpReplySound) return;
+    window.__wpReplySound=true;
+    const KEY='wpmReplySoundExperiment_v1:';
+    const get=(k,f)=>{try{return JSON.parse(window.localStorage.getItem(KEY+k))??f;}catch{return f;}};
+    const put=(k,v)=>{try{window.localStorage.setItem(KEY+k,JSON.stringify(v));}catch{}};
+    const normal=s=>String(s||'').replace(/⭐/g,'').trim().toLowerCase();
+    let target=normal(get('author',''));
+    let seen=new Set(get('seen',[]));
+    let audio, playing=false, pending=[], queued=false, trying=false;
+    let status;
+    async function sound(){
+        if(playing)return false;
+        playing=true;
+        try{
+            if(!audio){
+                audio=new Audio('https://www.myinstants.com/media/sounds/sadtrombone.swf.mp3');
+                audio.preload='none';
+                audio.volume=.8;
+                const reset=()=>{playing=false;};
+                audio.addEventListener('ended',reset);
+                audio.addEventListener('error',reset);
+                audio.addEventListener('pause',reset);
+            }
+            audio.currentTime=0;
+            await audio.play();
+            return true;
+        }catch(e){
+            playing=false;
+            console.warn('WP+ Myinstants sound playback failed:',e);
+            return false;
+        }
+    }
+    function identity(){
+        try{return normal(JSON.parse(window.localStorage.getItem('wpmPublic_v1:identity'))?.name);}catch{return '';}
+    }
+    function postID(post){
+        const direct=post.id.match(/^rr?(\d+)$/)?.[1];
+        if(direct)return direct;
+        for(const a of post.querySelectorAll('a[href]')){
+            if(a.closest('.replytext'))continue;
+            const u=new URL(a.href,location.href);
+            if(u.origin===location.origin&&u.searchParams.get('action')==='reply'&&/^\d+$/.test(u.searchParams.get('r')||''))return u.searchParams.get('r');
+        }
+        const inner=Array.from(post.querySelectorAll('[id],[name]')).map(e=>(e.id||e.getAttribute('name')||'').match(/^r(\d+)$/)?.[1]).find(Boolean);
+        if(inner)return inner;
+        for(let e=post.previousElementSibling,i=0;e&&i<3&&!e.matches('.reply');e=e.previousElementSibling,i++){
+            const m=(e.id||e.getAttribute('name')||'').match(/^r(\d+)$/);if(m)return m[1];
+        }
+        return null;
+    }
+    function scan(){
+        mount();
+        pending=[];
+        const me=identity();
+        if(!target||!me||!location.pathname.startsWith('/thread/'))return;
+        for(const post of document.querySelectorAll('.reply')){
+            // WP+ hides blocked posts with CSS; inspect their original quote text without revealing them.
+            const author=Array.from(post.querySelectorAll('.replyuser a[href],.replyuser-inner a[href]')).find(a=>/\/user\/\d+\/?$/.test(a.pathname));
+            if(!author||normal(author.textContent)!==target)continue;
+            const quoted=Array.from(post.querySelectorAll('.replytext p.reference')).some(r=>
+                normal(r.textContent.replace(/\s+writes\s*(?:\.{3}|…)\s*$/i,''))===me);
+            if(!quoted)continue;
+            const id=postID(post);
+            if(id&&!seen.has(id))pending.push(id);
+        }
+        if(pending.length)attempt();
+    }
+    async function attempt(){
+        if(!pending.length||trying||playing||document.hidden)return;
+        trying=true;
+        const ids=[...pending],author=target;
+        try{
+            if(await sound()){
+                // Only mark posts seen after playback starts successfully.
+                if(author===target){
+                    ids.forEach(id=>seen.add(id));
+                    seen=new Set([...seen].slice(-500));
+                    put('seen',[...seen]);pending=pending.filter(id=>!seen.has(id));
+                }
+            }
+        }finally{trying=false;}
+    }
+    function mount(){
+        const box=document.querySelector('#wpe-panel .wpe-box');
+        if(!box||box.querySelector('#wp-rsound-settings'))return;
+        const section=document.createElement('section');section.id='wp-rsound-settings';
+        section.style.cssText='padding:10px 0 14px;border-bottom:1px solid #8886';
+        const details=document.createElement('details'),summary=document.createElement('summary');
+        summary.textContent='Experimental reply sound (Myinstants)';details.append(summary);
+        const label=document.createElement('label');label.className='wpe-field';label.textContent='Play sound for replies quoting me from:';
+        const field=document.createElement('input');field.type='text';field.value=target;field.placeholder='Enter exact Whirlpool username';
+        field.autocomplete='off';field.style.cssText='display:block;width:100%;box-sizing:border-box;padding:8px;color:inherit;background:transparent;border:1px solid #8888;border-radius:6px';
+        label.append(field);
+        const save=document.createElement('button');save.type='button';save.textContent='Save username';
+        const test=document.createElement('button');test.type='button';test.textContent='Test womp womp v1.2 (Myinstants)';
+        test.id='wp-rsound-test';
+        status=document.createElement('small');status.textContent=target?'Sound enabled for '+target:'No username set. Test the sound anytime.';
+        save.addEventListener('click',()=>{
+            target=normal(field.value);put('author',target);
+            status.textContent=target?'Sound enabled for '+target:'Reply sound disabled.';
+            scan();
+        });
+        test.addEventListener('click',async()=>{
+            if(playing||trying){status.textContent='Sound already playing.';return;}
+            status.textContent=await sound()?'Test sound played.':'Audio blocked or unavailable. Check browser permissions or tap Test again.';
+        });
+        const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';actions.append(save,test);
+        const privacy=document.createElement('small');privacy.textContent='Sound playback contacts Myinstants. Leave the username empty to disable automatic reply sounds.';
+        details.append(label,actions,status,privacy);section.append(details);
+        const updates=box.querySelector('#wpu-settings');
+        if(updates)updates.after(section);else box.prepend(section);
+    }
+    function schedule(){
+        if(queued)return;queued=true;
+        requestAnimationFrame(()=>{queued=false;scan();});
+    }
+    function start(){
+        scan();
+        new MutationObserver(records=>{
+            if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches('.reply,#wpe-panel')||n.querySelector('.reply,#wpe-panel')))))schedule();
+        }).observe(document.body,{childList:true,subtree:true});
+        document.addEventListener('click',e=>{
+            if(!e.isTrusted||e.target.closest?.('#wpe-panel'))return;
+            if(pending.length)attempt();
+        },true);
+        document.addEventListener('touchend',e=>{
+            if(!e.isTrusted||e.target.closest?.('#wpe-panel'))return;
+            if(pending.length)attempt();
+        },{capture:true,passive:true});
+        window.addEventListener('pageshow',schedule);
+    }
+    if(document.body)start();else document.addEventListener('DOMContentLoaded',start,{once:true});
+})();
+}
+
 function menu(){
     if($('#wpe-controls'))return;
 
@@ -3642,7 +3902,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','Whirlpool+ Mobile — Settings Cleanup Preview 1.1'),wpUpdateSettings());
+    box.append(make('h2','Whirlpool+ Mobile — Settings Cleanup Preview 1.2'),wpUpdateSettings());
 
     const fields={};
 
@@ -3851,10 +4111,10 @@ function menu(){
         return cleanSettings(next);
     }
 
-    const actions=make('div',null,'wpe-actions');
+    const actions=make('div',null,'wpe-actions wpe-primary-action');
 
     actions.append(
-        button('Save & reload',()=>{
+        button('Save and reload current settings',()=>{
             const next=readFields();
             if(next&&saveSettings(next,theme))location.reload();
         })
@@ -4076,8 +4336,10 @@ function menu(){
     if(backupSection){
         const footer=make('div',null,'wpe-footer');
         box.insertBefore(footer,backupSection);
-        footer.append(backupSection,closeSettings);
+        footer.append(closeSettings,backupSection);
     }
+    startIntegratedSwipe();
+    startIntegratedReplySound();
 }
 
 // ==========================================
