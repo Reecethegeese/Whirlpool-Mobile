@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Settings Cleanup Preview
-// @version 1.2.0
+// @version 1.2.1
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Settings-Cleanup.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Settings-Cleanup.user.js
 // @match https://forums.whirlpool.net.au/*
@@ -5987,8 +5987,14 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
             if (/^\d+$/.test(e.textContent.trim())) return Number(e.textContent.trim());
         }
         const candidates = new Set();
-        for (const e of $$('span,strong,b,li,em', group)) {
+        for (const e of $$('span,strong,b,li,em,div', group)) {
             if (!e.closest('a') && !e.querySelector('a') && /^[1-9]\d*$/.test(e.textContent.trim())) candidates.add(Number(e.textContent.trim()));
+        }
+        // Some native pagination variants use a bare text node for the current page.
+        const walker = document.createTreeWalker(group, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const n=walker.currentNode, t=n.nodeValue.trim();
+            if (!n.parentElement?.closest('a,button') && /^[1-9]\d*$/.test(t)) candidates.add(Number(t));
         }
         return candidates.size === 1 ? [...candidates][0] : null;
     }
@@ -6040,24 +6046,28 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
         for (const a of $$('a', group)) a.tabIndex = -1;
     }
     function start() {
-        const replies = document.getElementById('replies');
-        if (!replies) return;
-        const topSelector = 'ul#head_pagination.pagination,ul#top_pagination.pagination,.headbar ul.pagination';
-        const bottomSelector = 'ul#foot_pagination.pagination,.footbar ul.pagination';
+        if (document.querySelector('.wpp-pagination')) return true;
+        const first = document.querySelector('.reply');
+        if (!first) return false;
+        const topSelector = '#head_pagination,#top_pagination,.headbar ul.pagination,.headbar .pagination';
+        const bottomSelector = '#foot_pagination,.footbar .pagination';
         const nativeGroup = group => !group.closest('.reply,.replytext,form,.wpp-native,#wph-dashboard');
-        const topGroups = $$(topSelector, replies).filter(nativeGroup);
-        const bottomGroups = $$('#foot_pagination,.footbar .pagination').filter(nativeGroup);
-        const groups = [...new Set([...topGroups, ...bottomGroups])];
-        const top = topGroups.find(group => !group.matches(bottomSelector));
-        if (!top || top.parentElement?.matches('ul,ol,table,tbody,thead,tr')) return;
+        // The header can sit outside #replies, depending on thread layout.
+        const topGroups = $$(topSelector).filter(group => nativeGroup(group) &&
+            !group.matches(bottomSelector) && !group.closest('.footbar') &&
+            !!(group.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+            !group.parentElement?.matches('ul,ol,table,tbody,thead,tr'));
+        const bottomGroups = $$(bottomSelector).filter(nativeGroup);
+        const top = topGroups.find(group => group.matches('#head_pagination,#top_pagination')) || topGroups[0];
+        if (!top) return false;
+        const groups = [...new Set([top,...topGroups,...bottomGroups])];
 
         const p = url.searchParams.get('p');
         const current = (/^[1-9]\d*$/.test(p || '') ? Number(p) : null) ?? markedPage(top) ??
             groups.filter(group => group !== top).map(markedPage).find(page => page !== null) ??
             (!url.search && !url.hash ? 1 : null);
-        if (!Number.isSafeInteger(current) || current < 1) return;
+        if (!Number.isSafeInteger(current) || current < 1) return false;
 
-        // The footer can have newer page links than the header.
         const links = new Map();
         let last = current;
         for (const group of groups) {
@@ -6068,17 +6078,20 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
                 last = Math.max(last, page);
             }
         }
-        if (!links.size || last <= 1) return;
-        (document.head || document.documentElement).append(style);
+        if (!links.size || last <= 1) return false;
+        if (!style.isConnected) (document.head || document.documentElement).append(style);
         modernise(top, current, last, links);
+        return true;
     }
-    // One pass, after synchronous page-start scripts have run.
-    // No timers, observers, load retries or scroll calls.
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(start), {once:true});
-    } else {
+    // Bounded retries for late-loading native header markup; never scroll or fetch.
+    function startWithRetries() {
         requestAnimationFrame(start);
+        for (const delay of [100,350,800,1500,2500]) setTimeout(start,delay);
     }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded',startWithRetries,{once:true});
+    } else startWithRetries();
+    window.addEventListener('pageshow',start);
 })();
 }
 
