@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Recent Activity Day Bubbles Preview
 // @namespace    wp-plus-preview
-// @version      1.12
+// @version      1.13
 // @description  Rounded day-range selectors with integrated Roboto Medium lettering
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -14,8 +14,8 @@
     const style=document.createElement('style');
     style.id='wpdb-style';
     style.textContent=
-      'html body .wpdb-range{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:3px!important;width:100%!important;max-width:100%!important;vertical-align:middle!important;font:500 11px/1.3 system-ui,sans-serif!important;padding:4px 0!important;margin:0!important;box-sizing:border-box!important;}' +
-      'html body .wpdb-range .wpdb-day{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:20px!important;min-height:24px!important;padding:3px 4px!important;margin:0!important;border:1px solid #3c4377!important;border-radius:999px!important;background:rgba(128,128,128,.09)!important;text-decoration:none!important;text-shadow:none!important;white-space:nowrap!important;font:400 9px/1 Roboto,system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important;}' +
+      'html body .wpdb-range{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:4px!important;width:100%!important;max-width:100%!important;vertical-align:middle!important;font:500 11px/1.3 system-ui,sans-serif!important;padding:4px 0!important;margin:0!important;box-sizing:border-box!important;}' +
+      'html body .wpdb-range .wpdb-day{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;max-width:24px!important;max-height:24px!important;flex:0 0 24px!important;padding:0!important;margin:0!important;border:1px solid #3c4377!important;border-radius:999px!important;background:rgba(128,128,128,.09)!important;text-decoration:none!important;text-shadow:none!important;white-space:nowrap!important;font:400 9px/1 Roboto,system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important;}' +
       'html body .wpdb-range .wpdb-day.wpdb-selected{border-color:#3c4377!important;background:rgba(128,128,128,.22)!important;background:color-mix(in srgb,currentColor 14%,transparent)!important;font-weight:500!important;}' +
       'html body .wpdb-range .wpdb-unit{font:400 9px/1 Roboto,system-ui,sans-serif!important;color:inherit!important;white-space:nowrap!important;margin:0 0 0 2px!important;padding:0!important;}' +
       'html body .wpdb-range .wpdb-prefix{font:400 9px/1 Roboto,system-ui,sans-serif!important;color:inherit!important;white-space:nowrap!important;margin:0 2px 0 0!important;padding:0!important;}' +
