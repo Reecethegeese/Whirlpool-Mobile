@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Experimental — Thread Search
-// @version 1.2.0
+// @version 1.3.0
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
 // @run-at document-end
@@ -64,8 +64,8 @@ list.push({key:id||link,author:normal(author.textContent.replace(/⭐/g,'')),dat
 }
 return list;
 }
-const cache=new Map();let dialog,query,author,quotes,scope,search,next,stop,status,results,controller=null,busy=false,lastQuery='',matches=new Map(),checked=new Set(),moreAt=null,currentInfo,searchEnd=0,searchScope='all',knownEnd=false;
-function setBusy(on){busy=on;search.disabled=on;next.disabled=on||moreAt===null;stop.disabled=!on;query.disabled=on;author.disabled=on;quotes.disabled=on;scope.disabled=on;}
+const cache=new Map();let dialog,query,author,quotes,search,next,stop,status,results,controller=null,busy=false,lastQuery='',matches=new Map(),checked=new Set(),moreAt=null,currentInfo,searchEnd=0,knownEnd=false;
+function setBusy(on){busy=on;search.disabled=on;next.disabled=on||moreAt===null;stop.disabled=!on;query.disabled=on;author.disabled=on;quotes.disabled=on;}
 function makeResult(p,terms){const row=mk('article',null,'wps-result'),a=mk('a',p.author+' · Page '+p.page);a.href=p.link;a.addEventListener('click',()=>{dialog.close();});const date=mk('small',p.date);const body=mk('p');highlighted(body,p.body,terms);row.append(a);if(p.date)row.append(date);row.append(body);return row;}
 function render(terms){results.replaceChildren();for(const p of Array.from(matches.values()).slice(0,MAX_RESULTS))results.append(makeResult(p,terms));}
 function addPosts(posts,terms,name){for(const p of posts)if(matchPost(p,terms,name)&&!matches.has(p.key))matches.set(p.key,p);}
@@ -96,14 +96,12 @@ if(busy)return;
 const terms=queryTerms(query.value),name=normal(author.value);
 if(!terms.length&&!name){status.textContent='Enter a keyword or username first.';return;}
 if(query.value.length>160||name.length>80){status.textContent='Search text is too long.';return;}
-const signature=JSON.stringify([terms,name,quotes.checked,scope.value]);
+const signature=JSON.stringify([terms,name,quotes.checked]);
 currentInfo=pageInfo(document,here);
 if(continuing&&signature!==lastQuery){status.textContent='Search options changed. Tap Search to start again.';return;}
 if(!continuing){
-    searchScope=scope.value;
-    const first=searchScope==='current'?currentInfo.current:searchScope==='latest'?Math.max(1,currentInfo.last-4):1;
-    if(!first){status.textContent='Cannot identify the current page. Open a numbered thread page.';return;}
-    const end=searchScope==='current'?first:currentInfo.last;
+    const first=1;
+    const end=currentInfo.last;
     if(end-first+1>50&&!confirm('This thread has at least '+(end-first+1)+' pages to search. It may take several minutes and use mobile data. Continue?'))return;
     matches=new Map();checked=new Set();moreAt=first;lastQuery=signature;searchEnd=end;knownEnd=currentInfo.knownLast;
 }
@@ -120,7 +118,7 @@ if(n!==currentInfo.current&&!cache.has(n)){await new Promise(resolve=>setTimeout
 const {root,url}=await getPage(n,signal);
 if(signal.aborted)throw Error('Search stopped');
 const info=pageInfo(root,url);
-if(searchScope!=='current'){
+{
     const oldEnd=searchEnd;
     searchEnd=Math.max(searchEnd,info.last);knownEnd=knownEnd||info.knownLast;
     if(oldEnd<51&&searchEnd>=51&&n<searchEnd&&!confirm('More pages were discovered ('+searchEnd+' total). Continue searching?')){moreAt=n;throw Error('Paused before continuing');}
@@ -129,7 +127,7 @@ const posts=extract(root,n,url,blocked,quotes.checked);
 addPosts(posts,terms,name);checked.add(n);moreAt=n+1;render(terms);
 }
 if(moreAt>searchEnd)moreAt=null;
-status.textContent=summary()+(searchScope==='all'?(knownEnd?' · whole thread searched.':' · all known pages searched; last page not independently confirmed.'):' · search complete.');
+status.textContent=summary()+(knownEnd?' · whole thread searched.':' · all known pages searched; last page not independently confirmed.');
 }catch(e){status.textContent=summary()+' · '+(signal.aborted?'Stopped or timed out.':String(e.message||e).slice(0,140))+'.';}
 finally{controller=null;setBusy(false);next.hidden=moreAt===null;next.textContent='Resume search';}
 }
@@ -137,25 +135,23 @@ function open(){
 currentInfo=pageInfo(document,here);
 if(!dialog){
 dialog=mk('dialog');dialog.id='wps-thread-search';dialog.setAttribute('aria-label','WP+ Search thread');
-const header=mk('header');header.append(mk('h2','Search this thread · v1.2'),btn('Close',()=>dialog.close()));
+const header=mk('header');header.append(mk('h2','Search this thread · v1.3'),btn('Close',()=>dialog.close()));
 query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
 author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
-scope=mk('select');scope.setAttribute('aria-label','Search range');
-for(const [v,t] of [['all','Whole thread (default)'],['current','Current page only'],['latest','Latest 5 pages']]){const o=mk('option',t);o.value=v;scope.append(o);}
-const range=mk('label','Search range');range.append(scope);
+
 quotes=mk('input');quotes.type='checkbox';const quoteLabel=mk('label');quoteLabel.append(quotes,' Include quoted text');
 const actions=mk('div',null,'wps-actions');
-search=btn('Search',()=>run(false));next=btn('Resume search',()=>run(true));next.disabled=true;next.hidden=true;stop=btn('Stop',()=>controller?.abort());stop.disabled=true;
+search=btn('Search whole thread',()=>run(false));next=btn('Resume search',()=>run(true));next.disabled=true;next.hidden=true;stop=btn('Stop',()=>controller?.abort());stop.disabled=true;
 actions.append(search,next,stop);
-status=mk('p','Searches the whole thread by default. Results appear progressively. Large threads take longer.');status.setAttribute('role','status');
+status=mk('p','Searches the whole thread. Results appear progressively. Large threads take longer.');status.setAttribute('role','status');
 results=mk('div',null,'wps-results');
-dialog.append(header,query,author,range,quoteLabel,actions,status,results);
+dialog.append(header,query,author,quoteLabel,actions,status,results);
 document.body.append(dialog);dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
 query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run(false);}});
 }
 if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');dialog.scrollTop=0;}
 }
-function mount(){if($('#wps-thread-button')||!$('.reply'))return;const first=$('.reply');const b=btn('⌕ Search thread',open);b.id='wps-thread-button';b.setAttribute('aria-label','Search this thread');b.title='WP+ Thread Search v1.2';const wrap=mk('div',null,'wps-entry');wrap.append(b);first.parentElement.insertBefore(wrap,first);}
+function mount(){if($('#wps-thread-button')||!$('.reply'))return;const first=$('.reply');const b=btn('⌕ Search thread',open);b.id='wps-thread-button';b.setAttribute('aria-label','Search this thread');b.title='WP+ Thread Search v1.3';const wrap=mk('div',null,'wps-entry');wrap.append(b);first.parentElement.insertBefore(wrap,first);}
 const style=mk('style');style.textContent=`
 #wps-thread-button{padding:7px 12px!important;border:1px solid #8887!important;border-radius:9px!important;background:transparent!important;color:inherit!important;font:600 13px system-ui,sans-serif!important;cursor:pointer}
 .wps-entry{display:flex!important;justify-content:center!important;width:100%!important;box-sizing:border-box!important;margin:8px 0!important}
