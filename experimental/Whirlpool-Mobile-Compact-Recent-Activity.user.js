@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Compact Recent Activity Preview
 // @namespace    wp-plus-preview
-// @version      1.2
+// @version      1.3
 // @description  Combine reply counts and reduce Recent Activity spacing
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -22,8 +22,8 @@
       'html body table.wpcr-table .wpcr-row>td{padding-top:7px!important;padding-bottom:7px!important;}' +
       'html body table.wpcr-table .wpcr-title{font-size:var(--wpcr-title-size,13px)!important;font-weight:650!important;}' +
       'html body table.wpcr-table .wpcr-title :is(b,strong,em,i,span){font-size:inherit!important;font-weight:650!important;}' +
-      'html body table.wpcr-table .wpcr-title-cell.wplp-cell{padding-left:34px!important;}' +
-      'html body table.wpcr-table .wpcr-title-cell .wplp-pin{width:16px!important;left:11px!important;}' +
+      'html body table.wpcr-table .wpcr-title-cell.wplp-cell{padding-left:28px!important;}' +
+      'html body table.wpcr-table .wpcr-title-cell .wplp-pin{width:16px!important;left:7px!important;}' +
       'html body table.wpcr-table .wpcr-category-row{height:auto!important;min-height:0!important;}' +
       'html body table.wpcr-table .wpcr-category{height:auto!important;min-height:0!important;padding:10px 10px!important;text-align:left!important;vertical-align:middle!important;font:600 13px/1.25 system-ui,sans-serif!important;}' +
       'html body table.wpcr-table .wpcr-category :is(a,span,div,b,strong){text-align:left!important;font:inherit!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;}' +
@@ -66,7 +66,7 @@
         if(!cell)return;
         if(!title.classList.contains('wpcr-title')){
             const original=parseFloat(getComputedStyle(title).fontSize)||14;
-            title.style.setProperty('--wpcr-title-size',Math.max(12,original*.94+1).toFixed(2)+'px');
+            title.style.setProperty('--wpcr-title-size',Math.max(11.5,(original*.94+1)*.96).toFixed(2)+'px');
             title.classList.add('wpcr-title');
         }
         cell.classList.add('wpcr-title-cell');
@@ -172,7 +172,7 @@
             const cell=row.querySelector('.wpcr-title-cell');
             if(!title||!cell)continue;
             // Enforce the same title origin even when native row classes differ.
-            set(cell,'padding-left','34px');
+            set(cell,'padding-left','28px');
             set(cell,'text-align','left');
             set(cell,'position','relative');
             for(const p of [title,...title.querySelectorAll('b,strong,em,i,span')]){
@@ -191,11 +191,32 @@
             const pin=cell.querySelector('button.wph-pin[data-wph-pin]');
             if(pin){
                 set(pin,'position','absolute');
-                set(pin,'left','11px');
+                set(pin,'left','7px');
                 set(pin,'width','16px');
                 set(pin,'margin','0px');
                 const line=title.getClientRects()[0],r=cell.getBoundingClientRect();
                 if(line)set(pin,'top',Math.max(0,line.top-r.top-cell.clientTop+(line.height-22)/2).toFixed(2)+'px');
+            }
+        }
+        // Compact only short forum-group badges in the title cell.
+        for(const row of rows){
+            const cell=row.querySelector('.wpcr-title-cell');
+            if(!cell)continue;
+            for(const e of cell.querySelectorAll('a,span,small')){
+                if(e.closest('.wpcr-title,.wpa-thread-links,button')||e.children.length||!e.textContent.trim())continue;
+                const label=e.textContent.trim();
+                if(label.length>22||/^\[?(first|last|goto|new|next|previous|\d+)\]?$/i.test(label))continue;
+                const css=getComputedStyle(e);
+                const cls=typeof e.className==='string'?e.className:'';
+                const isBadge=/\b(?:group|tag|badge|threadgroup|forumgroup|thread-group|forum-group)\b/i.test(cls)||
+                    (css.cssFloat==='right'&&parseFloat(css.borderRadius)>0)||
+                    (e.matches('a[href*="/forum/"]')&&parseFloat(css.borderRadius)>0)||
+                    (/^(?:Games|PS5|Xbox|PC|Switch)$/i.test(label)&&parseFloat(css.borderRadius)>0);
+                if(!isBadge)continue;
+                set(e,'padding-left','3px');
+                set(e,'padding-right','3px');
+                set(e,'margin-left','3px');
+                set(e,'margin-right','0px');
             }
         }
         const bubbles=table.querySelector('.wpdb-range');
