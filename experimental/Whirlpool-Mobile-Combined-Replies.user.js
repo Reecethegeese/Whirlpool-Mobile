@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Combined Replies Preview
 // @namespace    wp-plus-preview
-// @version      1.1
+// @version      1.2
 // @description  Independently stack Total and User Replies on Recent Activity
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -20,7 +20,18 @@
       'html body table.wpco-table .wpco-heading,html body table.wpco-table .wpco-heading *,html body table.wpco-table .wpco-last,html body table.wpco-table .wpco-last *{font-size:8px!important;font-weight:700!important;line-height:1.2!important;text-align:center!important;vertical-align:middle!important;}';
     (document.head||document.documentElement).appendChild(style);
     const norm=s=>(s||'').replace(/\s+/g,'').toLowerCase();
-    const count=/^\d[\d,.]*[km]?$/i;
+    const count=/^(?:\d[\d,.]*[km]?|[-–—])?$/i;
+    const countText=c=>c.textContent.replace(/\s+/g,'').trim();
+    const countCell=c=>count.test(countText(c))&&!c.querySelector('input,button,select,textarea,form,img,svg');
+    const emptyCell=c=>!c.textContent.trim()&&!c.querySelector('a,button,input,select,textarea,form,img,svg');
+    function headingKind(c){
+        const label=norm(c.textContent).replace(/[^a-z]/g,'');
+        if(['totalreplies','total'].includes(label))return 'total';
+        if(['userreplies','yourreplies','yours','user'].includes(label))return 'user';
+        if(['last','lastreply','lastpost'].includes(label))return 'last';
+        return '';
+    }
+    let reason='Reply headings not found';
     function indexOf(c){return [...c.parentElement.cells].slice(0,c.cellIndex).reduce((n,e)=>n+e.colSpan,0);}
     function at(row,index){
         let n=0;
@@ -45,37 +56,51 @@
         // Neither the alignment nor day-bubble preview is required.
         if(table.classList.contains('wpco-table'))return;
         const rows=[...table.rows];
-        const header=rows.find(r=>['totalreplies','userreplies','last'].every(n=>[...r.cells].some(c=>norm(c.textContent)===n)));
+        const header=rows.find(r=>['total','user','last'].every(n=>[...r.cells].some(c=>headingKind(c)===n)));
         if(!header)return;
-        const [total,user,last]=['totalreplies','userreplies','last'].map(n=>[...header.cells].find(c=>norm(c.textContent)===n));
+        const [total,user,last]=['total','user','last'].map(n=>[...header.cells].find(c=>headingKind(c)===n));
+        reason='Unexpected header structure';
         if(!total||!user||total.colSpan!==1||user.colSpan!==1||total.nextElementSibling!==user||
-           total.querySelector('a,button,input')||user.querySelector('a,button,input')||
+           total.querySelector('button,input,select,textarea,form')||user.querySelector('button,input,select,textarea,form')||
            rows.some(r=>[...r.cells].some(c=>c.rowSpan!==1)))return;
         const ti=indexOf(total),ui=indexOf(user);
-        const plan=[],spans=[];
-        for(const row of rows){
+        const plan=[],spans=[],empty=[];
+        for(const [i,row] of rows.entries()){
             if(row===header)continue;
             const t=at(row,ti),u=at(row,ui);
             if(!u)continue;
             if(t&&t===u&&u.colSpan>1){spans.push(u);continue;}
+            const thread=titleOf(row)||[...row.querySelectorAll('a[href]')].find(a=>{
+                try{const link=new URL(a.href);return a.closest('tr')===row&&link.origin===location.origin&&/^\/thread\/[^/]+\/?$/.test(link.pathname);}catch{return false;}
+            });
+            if(!thread){
+                // Native section/header rows sometimes have a separate empty column.
+                // Preserve all text and links; only shrink spans or remove empty cells.
+                if(u.colSpan>1){spans.push(u);continue;}
+                if(emptyCell(u)){empty.push(u);continue;}
+                reason='Unexpected section row '+(i+1);return;
+            }
             if(!t||t.colSpan!==1||u.colSpan!==1||t.nextElementSibling!==u||
-                !titleOf(row)||!count.test(t.textContent.trim())||!count.test(u.textContent.trim()))return;
+                !countCell(t)||!countCell(u)||(!countText(t)&&!countText(u))){
+                reason='Unexpected reply cells in row '+(i+1);return;
+            }
             plan.push({t,u});
         }
-        if(!plan.length)return;
+        if(!plan.length){reason='No thread rows with reply counts found';return;}
         const cols=[...table.querySelectorAll(':scope > colgroup > col,:scope > col')];
         let col=null,offset=0;
         for(const c of cols){const w=c.span||1;if(offset<=ui&&ui<offset+w){col=c;break;}offset+=w;}
-        if(cols.length&&!col)return;
+        if(cols.length&&!col){reason='Unexpected column definitions';return;}
         table.classList.add('wpco-table');
         if(col){if(col.span>1)col.span--;else col.remove();}
         for(const c of spans)c.colSpan--;
+        for(const c of empty)c.remove();
         const labels=document.createElement('span');labels.className='wpco-stack';
         for(const name of ['Total','Yours']){const span=document.createElement('span');span.textContent=name;labels.append(span);}
         total.replaceChildren(labels);
         total.setAttribute('title','Total replies (top), user replies (bottom)');
         total.setAttribute('aria-label','Total replies and user replies');
-        total.classList.remove('wpu-total-heading');
+        total.classList.remove('wpu-total-heading','wpu-reply-heading','wpu-reply-column');
         total.classList.add('wpco-heading');
         total.style.setProperty('display','table-cell','important');
         user.remove();
@@ -83,10 +108,12 @@
         for(const {t,u} of plan){
             const stack=document.createElement('span');stack.className='wpco-stack';
             stack.append(part('wpco-total',t,'Total replies'),part('wpco-user',u,'User replies'));
-            t.append(stack);t.classList.add('wpco-count');u.remove();
+            t.append(stack);t.classList.remove('wpu-reply-column');t.classList.add('wpco-count');
+            t.style.setProperty('display','table-cell','important');t.style.setProperty('visibility','visible','important');u.remove();
         }
+        document.getElementById('wpco-diagnostic')?.remove();
     }
-    function apply(){for(const t of document.querySelectorAll('table'))merge(t);}
+    function apply(){if(document.querySelector('table.wpco-table'))return;for(const t of document.querySelectorAll('table'))merge(t);}
     // A short initial grace period lets any optional alignment preview mark
     // the original columns before they are merged. It is not a dependency.
     const readyAt=performance.now()+350;
@@ -95,4 +122,14 @@
     new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
     window.addEventListener('pageshow',schedule);
     [350,500,1000,1500,2500,4000].forEach(ms=>setTimeout(schedule,ms));
+    // A temporary local-only status, visible only if the preview cannot merge.
+    setTimeout(()=>{
+        if(document.querySelector('table.wpco-table')||document.getElementById('wpco-diagnostic'))return;
+        const h=[...document.querySelectorAll('h1,h2,h3,h4')].find(e=>norm(e.textContent)==='recentactivity');
+        if(!h)return;
+        const d=document.createElement('div');d.id='wpco-diagnostic';
+        d.textContent='WP+ Combined Replies v1.2: '+reason;
+        d.style.cssText='font:11px/1.4 system-ui,sans-serif!important;padding:4px 8px!important;color:inherit!important;background:rgba(128,128,128,.12)!important;';
+        h.after(d);
+    },4500);
 })();
