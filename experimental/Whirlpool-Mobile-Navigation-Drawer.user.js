@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Navigation Drawer Modernisation Preview
 // @namespace    wp-plus-preview
-// @version      1.1
+// @version      1.2
 // @description  Modernise the native Whirlpool slide-out navigation
 // @match        https://forums.whirlpool.net.au/*
 // @match        https://whirlpool.net.au/*
@@ -49,6 +49,8 @@
         'moderation faq':'M12 3l8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6z M12 8v5 M12 16h.01',
         'whirlpool faq':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3 M12 17h.01',
         'rep code of conduct':'M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5',
+        'submit news':'M12 5v14 M5 12h14',
+        'previous articles':'M3 5h18v14H3z M7 9h10 M7 13h10 M7 16h6',
         'index':'M4 5h16 M4 12h16 M4 19h16',
         'your posts':'M4 4h16v12H9l-5 4z M8 8h8 M8 12h5',
         'watched threads':'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
@@ -93,7 +95,14 @@
             for(let i=0;p&&i<10;i++,p=p.parentElement){
                 if(!safe(p))break;
                 const names=new Set(majorNodes(p).map(e=>norm(e.textContent)));
-                if([...major].every(n=>names.has(n)))return p;
+                // The public news menu can omit Private Messages entirely.
+                const core=['industry news','discussion forum','knowledge base'];
+                if(core.every(n=>names.has(n))){
+                    if(names.has('private messages'))return p;
+                    const links=new Set([...p.querySelectorAll('a[href]')].map(a=>norm(a.textContent)));
+                    if(links.has('submit news')||links.has('previous articles')||
+                        links.has('popular topics')||links.has('index'))return p;
+                }
             }
         }
         return null;
@@ -204,6 +213,6 @@
         if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&!n.closest?.('.wpnd-root'))))schedule();
     }).observe(document.body,{childList:true,subtree:true});
     window.addEventListener('pageshow',schedule);
-    document.addEventListener('click',e=>{if(e.target.closest('button,[role="button"],a[href="#nav"]'))setTimeout(schedule,80);},true);
+    document.addEventListener('click',e=>{if(e.target.closest?.('button,[role="button"],a[href^="#"]')){setTimeout(schedule,80);setTimeout(schedule,350);}},true);
     [0,100,350,800,1500,2500].forEach(ms=>setTimeout(schedule,ms));
 })();
