@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Experimental — Thread Search
-// @version 1.2.0
+// @version 1.3.0
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
 // @run-at document-end
@@ -137,7 +137,7 @@ function open(){
 currentInfo=pageInfo(document,here);
 if(!dialog){
 dialog=mk('dialog');dialog.id='wps-thread-search';dialog.setAttribute('aria-label','WP+ Search thread');
-const header=mk('header');header.append(mk('h2','Search this thread · v1.2'),btn('Close',()=>dialog.close()));
+const header=mk('header');header.append(mk('h2','Search this thread · v1.3'),btn('Close',()=>dialog.close()));
 query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
 author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
 scope=mk('select');scope.setAttribute('aria-label','Search range');
@@ -155,10 +155,100 @@ query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run(
 }
 if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');dialog.scrollTop=0;}
 }
-function mount(){if($('#wps-thread-button')||!$('.reply'))return;const first=$('.reply');const b=btn('⌕ Search thread',open);b.id='wps-thread-button';b.setAttribute('aria-label','Search this thread');b.title='WP+ Thread Search v1.2';const wrap=mk('div',null,'wps-entry');wrap.append(b);first.parentElement.insertBefore(wrap,first);}
+// Move the original controls, preserving their URLs and event handlers.
+// The side controls are siblings of the pagination bar, not its children:
+// WP+ may rebuild the five pagination buttons to correct the page count.
+let layout=null;
+function controlLabel(e){return normal(e.value||e.textContent);}
+function directChild(node,row){while(node&&node.parentElement!==row)node=node.parentElement;return node;}
+function isBefore(e,first){return !!(e.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_FOLLOWING);}
+function mount(){
+    if($('#wps-thread-button')||!$('.reply'))return;
+    const first=$('.reply'),b=btn('⌕ Search thread',open);
+    b.id='wps-thread-button';b.setAttribute('aria-label','Search this thread');b.title='WP+ Thread Search v1.3';
+    const wrap=mk('div',null,'wps-entry');wrap.append(b);first.parentElement.insertBefore(wrap,first);
+}
+function restoreLayout(){
+    if(!layout)return;
+    const l=layout;layout=null;
+    l.wrap.append(l.search);
+    for(const [node,marker] of l.moves){if(marker.parentNode)marker.replaceWith(node);}
+    l.watch.classList.remove('wps-side-watch');
+    l.saved.classList.remove('wps-side-saved');
+    l.bar.classList.remove('wps-middle');
+    if(l.outer.parentNode)l.outer.before(l.bar);
+    l.outer.remove();
+    l.wrap.hidden=false;
+}
+function arrange(){
+    mount();
+    const first=$('.reply'),searchButton=$('#wps-thread-button'),wrap=$('.wps-entry');
+    if(!first||!searchButton||!wrap)return;
+    if(layout){
+        const l=layout;
+        if(!l.outer.isConnected||!l.bar.isConnected||!l.row.isConnected||
+            !l.outer.contains(l.watch)||!l.outer.contains(l.saved)||!l.row.contains(searchButton)){
+            restoreLayout();return;
+        }
+        if(!fits(l.outer,l.left,l.right,l.bar)||l.row.scrollWidth>l.row.clientWidth+2)restoreLayout();
+        return;
+    }
+    const bar=$$('.wpp-pagination').find(e=>isBefore(e,first)&&e.getClientRects().length&&$('.wpp-current',e));
+    const row=$$('.wpx-actions').find(e=>isBefore(e,first)&&e.getClientRects().length&&$('[data-wph-pin]',e));
+    if(!bar||!row||row===bar||row.contains(bar)||bar.contains(row)||bar.parentElement.matches('ul,ol,table,tbody,thead,tr,form'))return;
+    const candidates=$$('a[href],button,input[type="submit"],input[type="button"]',row).filter(e=>e.getClientRects().length);
+    const watch=candidates.find(e=>/^(watch|watched|unwatch|watching)$/i.test(controlLabel(e)));
+    const saved=candidates.find(e=>/^saved$/i.test(controlLabel(e)));
+    const reply=candidates.find(e=>/^reply$/i.test(controlLabel(e)));
+    if(!watch||!saved||!reply)return;
+    const w=directChild(watch,row),v=directChild(saved,row),r=directChild(reply,row);
+    if(!w||!v||!r||new Set([w,v,r]).size!==3)return;
+    // Do not detach a form control from its owner or move a branch with other actions.
+    for(const [node,control] of [[w,watch],[v,saved]]){
+        if(control.form&&!node.contains(control.form))return;
+        if($$('a[href],button,input,select,textarea',node).some(e=>e!==control&&e.getClientRects().length))return;
+    }
+    if(row.closest('form')&&!w.contains(watch.form))return;
+    const outer=mk('div',null,'wps-nav-row'),left=mk('div',null,'wps-nav-side wps-nav-left'),right=mk('div',null,'wps-nav-side wps-nav-right');
+    const moves=[[w,document.createComment('WP+ Watch original position')],[v,document.createComment('WP+ Saved original position')]];
+    const watchStyle=getComputedStyle(watch);
+    watch.style.setProperty('--wps-watch-bg',watchStyle.backgroundColor);
+    watch.style.setProperty('--wps-watch-fg',watchStyle.color);
+    for(const [node,marker] of moves)node.before(marker);
+    watch.classList.add('wps-side-watch');saved.classList.add('wps-side-saved');
+    bar.before(outer);outer.append(left,bar,right);left.append(w);right.append(v);
+    bar.classList.add('wps-middle');
+    row.insertBefore(searchButton,r);
+    wrap.hidden=true;
+    layout={outer,left,right,bar,row,watch,saved,moves,wrap,search:searchButton};
+    if(!fits(outer,left,right,bar)||row.scrollWidth>row.clientWidth+2)restoreLayout();
+}
+function fits(outer,left,right,bar){
+    const o=outer.getBoundingClientRect(),b=bar.getBoundingClientRect();
+    const l=left.getBoundingClientRect(),r=right.getBoundingClientRect();
+    const innerWidth=outer.clientWidth;
+    return innerWidth>0&&Math.abs((b.left+b.right)/2-(o.left+o.right)/2)<2&&
+        l.right<=b.left+1&&b.right<=r.left+1&&
+        left.scrollWidth<=left.clientWidth+1&&right.scrollWidth<=right.clientWidth+1&&
+        bar.scrollWidth<=bar.clientWidth+1&&outer.scrollWidth<=innerWidth+1;
+}
+let layoutFrame=0;
+function scheduleLayout(){if(layoutFrame)return;layoutFrame=requestAnimationFrame(()=>{layoutFrame=0;arrange();});}
 const style=mk('style');style.textContent=`
 #wps-thread-button{padding:7px 12px!important;border:1px solid #8887!important;border-radius:9px!important;background:transparent!important;color:inherit!important;font:600 13px system-ui,sans-serif!important;cursor:pointer}
 .wps-entry{display:flex!important;justify-content:center!important;width:100%!important;box-sizing:border-box!important;margin:8px 0!important}
+html body .wps-entry[hidden]{display:none!important}
+html body .wpx-actions > #wps-thread-button{font:600 13px system-ui,sans-serif!important;padding:7px 12px!important;border-radius:9px!important;white-space:nowrap!important}
+html body .wps-nav-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:center!important;gap:3px!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;padding:4px!important;margin:4px 0!important;background:var(--wpm-surface,transparent)!important;color:var(--wpm-text,inherit)!important;border:1px solid #80808040!important;border-radius:9px!important}
+html body .wps-nav-side{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important}
+html body .wps-nav-side > *{margin:0!important;flex:none}
+html body .wps-nav-row .wpp-pagination.wps-middle{width:auto!important;min-width:0!important;margin:0!important;padding:0!important;gap:3px!important;border:0!important;background:transparent!important}
+html body .wps-nav-row .wpp-pagination.wps-middle > button:not(.wpp-current){padding:3px 4px!important;min-width:22px!important}
+html body .wps-nav-row .wpp-pagination.wps-middle > .wpp-current{padding:5px 8px!important}
+html body .wps-nav-side .wps-side-watch,html body .wps-nav-side .wps-side-saved{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 7px!important;margin:0!important;min-height:28px!important;box-sizing:border-box!important;font:600 12px/1.2 system-ui,sans-serif!important;white-space:nowrap!important;border-radius:7px!important;flex:none}
+html body .wps-nav-side .wps-side-watch{background:var(--wps-watch-bg,transparent)!important;color:var(--wps-watch-fg,inherit)!important}
+html body .wps-nav-side .wps-side-saved{border:1px solid #80808066!important;background:transparent!important;color:var(--wpm-text,inherit)!important}
+html body .wps-nav-side .wps-side-saved svg{width:15px!important;height:15px!important}
 #wps-thread-search{width:min(94vw,580px)!important;max-height:86vh!important;overflow:auto!important;box-sizing:border-box!important;border:1px solid #80808088!important;border-radius:16px!important;background:#20242c!important;color:#f3f5f8!important;color-scheme:dark!important;padding:15px!important;font:15px/1.45 system-ui,sans-serif!important;overscroll-behavior:contain}
 #wps-thread-search::backdrop{background:#0008}html body #wps-thread-search,html body #wps-thread-search *{box-sizing:border-box;color:#f3f5f8!important;text-shadow:none!important}html body #wps-thread-search input::placeholder{color:#b8c1cd!important;opacity:1!important}html body #wps-thread-search select,html body #wps-thread-search option{background:#29333f!important;color:#f3f5f8!important}
 #wps-thread-search header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
@@ -175,6 +265,13 @@ html body #wps-thread-search button[hidden]{display:none!important}
 html body #wps-thread-search mark{background:#ffd85e!important;color:#171717!important}html body #wps-thread-search .wps-result a{color:#9dc9ff!important}html body #wps-thread-search small{color:#c1cad5!important;opacity:1!important}
 `;
 (document.head||document.documentElement).append(style);
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+function startLayout(){
+    mount();
+    // Bounded retries allow the main WP+ build to construct/repair its controls.
+    [0,100,350,800,1500,2200,3500].forEach(ms=>setTimeout(scheduleLayout,ms));
+    window.addEventListener('resize',scheduleLayout,{passive:true});
+    window.addEventListener('pageshow',scheduleLayout);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startLayout,{once:true});else startLayout();
 window.addEventListener('pagehide',()=>controller?.abort());
 })();
