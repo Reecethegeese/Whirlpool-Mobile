@@ -1,9 +1,11 @@
 // ==UserScript==
 // @name         WP+ Navigation Drawer Modernisation Preview
 // @namespace    wp-plus-preview
-// @version      1.0
+// @version      1.1
 // @description  Modernise the native Whirlpool slide-out navigation
 // @match        https://forums.whirlpool.net.au/*
+// @match        https://whirlpool.net.au/*
+// @match        https://www.whirlpool.net.au/*
 // @grant        none
 // @run-at       document-end
 // ==/UserScript==
@@ -23,6 +25,7 @@
       'html body .wpnd-root a.wpnd-current{background:rgba(128,128,128,.22)!important;}' +
       'html body .wpnd-root a.wpnd-link:active{background:rgba(128,128,128,.25)!important;}' +
       'html body .wpnd-root a.wpnd-link:focus-visible,html body .wpnd-stats-toggle:focus-visible{outline:2px solid currentColor!important;outline-offset:-2px!important;}' +
+      'html body .wpnd-root .wpnd-major-heading{box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:9px!important;min-height:42px!important;padding:9px 10px!important;margin:5px 0!important;border-radius:8px!important;background:rgba(128,128,128,.13)!important;color:var(--wpm-text,#e8edf7)!important;font:700 15px/1.3 system-ui,sans-serif!important;text-decoration:none!important;}' +
       '.wpnd-icon{width:17px!important;height:17px!important;min-width:17px!important;flex:none!important;stroke:currentColor!important;fill:none!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;opacity:.82;}' +
       'html body .wpnd-root .wpnd-profile{display:flex!important;align-items:center!important;gap:9px!important;padding:10px!important;margin:0 0 7px!important;border-bottom:1px solid #80808044!important;color:inherit!important;}' +
       'html body .wpnd-root .wpnd-profile a{min-width:0;flex:1;font-weight:650!important;padding:4px 0!important;}' +
@@ -46,6 +49,7 @@
         'moderation faq':'M12 3l8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6z M12 8v5 M12 16h.01',
         'whirlpool faq':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3 M12 17h.01',
         'rep code of conduct':'M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5',
+        'index':'M4 5h16 M4 12h16 M4 19h16',
         'your posts':'M4 4h16v12H9l-5 4z M8 8h8 M8 12h5',
         'watched threads':'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
         'talk with a mod':'M12 3l8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6z',
@@ -75,17 +79,31 @@
           !e.querySelector('.reply, table a[href*="/thread/"], #wpm-nav, #wpe-panel, #wph-dashboard')&&
           !e.closest('#wpe-panel,#wph-dashboard,#wpm-nav,.reply');
     }
+    function majorNodes(scope){
+        return [...scope.querySelectorAll('a, h1,h2,h3,h4,h5,h6,span,div,li,dt,strong,b,button')]
+            .filter(e=>major.has(norm(e.textContent))&&
+                ![...e.children].some(c=>major.has(norm(c.textContent))));
+    }
     function findMenu(){
-        const links=[...document.querySelectorAll('a[href]')].filter(a=>!a.closest('.reply,#wph-dashboard,#wpe-panel,#wpm-nav'));
-        for(const discussion of links.filter(a=>norm(a.textContent)==='discussion forum')){
-            let p=discussion.parentElement;
-            for(let i=0;p&&i<8;i++,p=p.parentElement){
+        // The active section is sometimes a heading rather than a link.
+        // Only the active section's child links exist on the current page.
+        const nodes=majorNodes(document);
+        for(const item of nodes.filter(e=>norm(e.textContent)==='discussion forum')){
+            let p=item.parentElement;
+            for(let i=0;p&&i<10;i++,p=p.parentElement){
                 if(!safe(p))break;
-                const names=new Set([...p.querySelectorAll('a[href]')].map(a=>norm(a.textContent)));
-                if(['industry news','knowledge base','discussion forum','popular topics','newest topics'].every(n=>names.has(n)))return p;
+                const names=new Set(majorNodes(p).map(e=>norm(e.textContent)));
+                if([...major].every(n=>names.has(n)))return p;
             }
         }
         return null;
+    }
+    function decorateHeading(e){
+        const link=e.closest('a[href]');
+        if(link){decorateLink(link);return;}
+        if(e.classList.contains('wpnd-major-heading'))return;
+        e.classList.add('wpnd-major-heading');
+        e.prepend(svg(norm(e.textContent)));
     }
     function decorateLink(a){
         if(a.classList.contains('wpnd-link'))return;
@@ -102,7 +120,7 @@
         const result=[];
         const nodes=[...root.querySelectorAll('h1,h2,h3,h4,h5,h6,dt,div,span,p,strong,b,li')];
         for(let i=0;i<labels.length;i++){
-            const h=nodes.find(e=>!menu.contains(e)&&norm(e.textContent)===labels[i]&&
+            const h=nodes.find(e=>(menu===root||!menu.contains(e))&&norm(e.textContent)===labels[i]&&
                 ![...e.children].some(c=>norm(c.textContent)===labels[i]));
             if(!h)return null;
             let group=null;
@@ -156,7 +174,7 @@
             if(!x||typeof x.name!=='string'||!/^\d+$/.test(x.id)||!x.name.trim()||x.name.length>100)return;
             const wrap=document.createElement(menu.matches('ul,ol')?'li':'div');
             wrap.className='wpnd-profile';
-            const a=document.createElement('a');a.href='/user/'+x.id;a.className='wpnd-link';
+            const a=document.createElement('a');a.href='https://forums.whirlpool.net.au/user/'+x.id;a.className='wpnd-link';
             const text=document.createElement('span');text.textContent=x.name;
             const small=document.createElement('small');small.textContent='View your profile';text.append(small);
             a.append(svg('user'),text);wrap.append(a);menu.prepend(wrap);
@@ -175,6 +193,7 @@
             if(p.matches('nav,aside,#nav,#left,.sidebar'))root=p;
         }
         root.classList.add('wpnd-root');menu.classList.add('wpnd-menu');
+        majorNodes(menu).forEach(decorateHeading);
         menu.querySelectorAll('a[href]').forEach(decorateLink);
         profile(menu);
         addStats(root,menu);
