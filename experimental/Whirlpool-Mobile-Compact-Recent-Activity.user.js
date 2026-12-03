@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Compact Recent Activity Preview
 // @namespace    wp-plus-preview
-// @version      1.0
+// @version      1.1
 // @description  Combine reply counts and reduce Recent Activity spacing
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -20,12 +20,14 @@
       'html body table.wpcr-table .wpcr-user,html body table.wpcr-table .wpcr-user *{font-size:10px!important;line-height:1.2!important;white-space:nowrap!important;}' +
       'html body table.wpcr-table .wpcr-user{opacity:.9;}' +
       'html body table.wpcr-table .wpcr-row>td{padding-top:7px!important;padding-bottom:7px!important;}' +
-      'html body table.wpcr-table .wpcr-title{font-size:var(--wpcr-title-size,13px)!important;font-weight:600!important;}' +
-      'html body table.wpcr-table .wpcr-title :is(b,strong,em,i,span){font-size:inherit!important;font-weight:600!important;}' +
-      'html body table.wpcr-table .wpcr-title-cell.wplp-cell{padding-left:calc(var(--wplp-base,8px) + 16px)!important;}' +
+      'html body table.wpcr-table .wpcr-title{font-size:var(--wpcr-title-size,13px)!important;font-weight:650!important;}' +
+      'html body table.wpcr-table .wpcr-title :is(b,strong,em,i,span){font-size:inherit!important;font-weight:650!important;}' +
+      'html body table.wpcr-table .wpcr-title-cell.wplp-cell{padding-left:calc(var(--wplp-base,8px) + 20px)!important;}' +
       'html body table.wpcr-table .wpcr-title-cell .wplp-pin{width:16px!important;}' +
-      'html body table.wpcr-table .wpcr-category{padding:5px 10px!important;text-align:left!important;font:600 13px/1.25 system-ui,sans-serif!important;}' +
-      'html body table.wpcr-table .wpcr-category :is(a,span,div,b,strong){text-align:left!important;font:inherit!important;}';
+      'html body table.wpcr-table .wpcr-category-row{height:auto!important;min-height:0!important;}' +
+      'html body table.wpcr-table .wpcr-category{height:auto!important;min-height:0!important;padding:10px 10px!important;text-align:left!important;vertical-align:middle!important;font:600 13px/1.25 system-ui,sans-serif!important;}' +
+      'html body table.wpcr-table .wpcr-category :is(a,span,div,b,strong){text-align:left!important;font:inherit!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;}' +
+      'html body table.wpcr-table .wpcr-category :is(a,div){display:block!important;width:auto!important;float:none!important;}';
     (document.head||document.documentElement).append(style);
     const norm=s=>(s||'').replace(/\s+/g,'').toLowerCase();
     const count=/^\d[\d,.]*[km]?$/i;
@@ -72,10 +74,32 @@
     }
     function categories(table){
         for(const row of table.rows){
-            if(row.cells.length!==1||titleOf(row))continue;
-            const cell=row.cells[0],t=cell.textContent.trim();
-            if(cell.colSpan>=2&&t.length>0&&t.length<65&&!cell.querySelector('button,input,form,.wpdb-range')){
+            if(row.querySelector('.wpdb-range,.wpcr-count-heading')||titleOf(row))continue;
+            const cells=[...row.cells];
+            const populated=cells.filter(c=>c.textContent.trim());
+            if(populated.length!==1)continue;
+            const cell=populated[0],t=cell.textContent.trim();
+            if(!t||t.length>65||cell.querySelector('button,input,form,.wpdb-range')||
+                (cells.length>1&&cell.colSpan<2&&!cell.querySelector('a[href*="/forum/"]')))continue;
+            if(!row.classList.contains('wpcr-category-row')){
+                const height=row.getBoundingClientRect().height;
+                const font=13,line=font*1.25;
+                const pad=height>0?Math.max(3,Math.min(12,(height*.75-line)/2)):6;
+                row.classList.add('wpcr-category-row');
                 cell.classList.add('wpcr-category');
+                for(const e of cells){
+                    e.style.setProperty('height','auto','important');
+                    e.style.setProperty('min-height','0','important');
+                    e.style.setProperty('padding-top',pad.toFixed(1)+'px','important');
+                    e.style.setProperty('padding-bottom',pad.toFixed(1)+'px','important');
+                }
+                cell.style.setProperty('padding-left','10px','important');
+                cell.style.setProperty('text-align','left','important');
+                for(const e of cell.querySelectorAll('a,div,span,b,strong')){
+                    e.style.setProperty('text-align','left','important');
+                    e.style.setProperty('margin-left','0','important');
+                    e.style.setProperty('padding-left','0','important');
+                }
             }
         }
     }
