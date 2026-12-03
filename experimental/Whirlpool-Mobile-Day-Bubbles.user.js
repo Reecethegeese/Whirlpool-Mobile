@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Recent Activity Day Bubbles Preview
 // @namespace    wp-plus-preview
-// @version      1.5
+// @version      1.6
 // @description  Compact rounded day-range selectors on Recent Activity
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -19,6 +19,7 @@
       'html body .wpdb-range .wpdb-day.wpdb-selected{border-color:currentColor!important;background:rgba(128,128,128,.22)!important;background:color-mix(in srgb,currentColor 14%,transparent)!important;font-weight:750!important;}' +
       'html body .wpdb-range .wpdb-day:active{background:rgba(128,128,128,.25)!important;}' +
       'html body .wpdb-range .wpdb-day:focus-visible{outline:2px solid currentColor!important;outline-offset:1px!important;}';
+    style.textContent+='html body .wpdb-reply-heading,html body .wpdb-reply-heading *{font-size:8px!important;line-height:1.2!important;font-weight:700!important;text-align:center!important;text-size-adjust:none!important;-webkit-text-size-adjust:none!important;}';
     (document.head||document.documentElement).append(style);
     const days=['1','3','7','14','30','60','120'];
     const clean=t=>(t||'').replace(/[()\s\u00a0]/g,'');
@@ -51,31 +52,20 @@
             }
         }
         if(cells.length!==3||new Set(cells.map(e=>clean(e.textContent).toLowerCase())).size!==3)return;
-        // All three headings share a single font size. Never resize the columns.
-        let size=9.5;
-        const ctx=document.createElement('canvas').getContext('2d');
+        // Keep a shared size approximately 15% below v1.5's 9.5px.
+        // Explicit sizing also avoids different inherited sizes on nested labels.
+        const size='8px';
         for(const c of cells){
-            const isCell=c.matches('td,th');
-            if(isCell){
-                c.style.setProperty('padding-left','1px','important');
-                c.style.setProperty('padding-right','1px','important');
+            if(c.matches('td,th')){
+                c.style.setProperty('padding-left','2px','important');
+                c.style.setProperty('padding-right','2px','important');
+                c.style.setProperty('vertical-align','middle','important');
             }
-            const css=getComputedStyle(c);
-            const available=c.clientWidth-(parseFloat(css.paddingLeft)||0)-(parseFloat(css.paddingRight)||0);
-            if(ctx&&available>0){
-                ctx.font='700 9.5px '+css.fontFamily;
-                const key=clean(c.textContent).toLowerCase();
-                const words=key==='last'?['Last']:key==='totalreplies'?['Total','Replies']:['User','Replies'];
-                const longest=Math.max(...words.map(w=>ctx.measureText(w).width));
-                if(longest>available-1)size=Math.min(size,9.5*(available-1)/longest);
-            }
-        }
-        size=Math.max(8,Math.floor(size*10)/10);
-        for(const c of cells){
-            for(const e of [c,...c.querySelectorAll('a,span,div,b,strong,small,label')]){
-                e.style.setProperty('font-size',size+'px','important');
+            c.classList.add('wpdb-reply-heading');
+            for(const e of [c,...c.querySelectorAll('*')]){
+                e.style.setProperty('font-size',size,'important');
                 e.style.setProperty('font-weight','700','important');
-                e.style.setProperty('line-height','1.15','important');
+                e.style.setProperty('line-height','1.2','important');
                 e.style.setProperty('white-space','normal','important');
                 e.style.setProperty('letter-spacing','normal','important');
                 e.style.setProperty('text-align','center','important');
