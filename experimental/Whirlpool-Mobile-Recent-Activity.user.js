@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Recent Activity Modernisation Preview
 // @namespace    wp-plus-preview
-// @version      1.3
+// @version      1.4
 // @description  Compact profile card and cleaner Recent Activity headings
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -186,7 +186,7 @@
             const text=norm(e.textContent||'');
             if(!text||text.length>180||!suffix.test(text))continue;
             let name=text.replace(suffix,'').split(/[»›]/).pop().trim();
-            name=name.replace(/^Users\s*[:/]\s*/i,'').trim();
+            name=name.replace(/^Users(?:\s*[:/»›]\s*|\s+)/i,'').trim();
             if(name&&name.length<=100&&!/^users$/i.test(name)){
                 const crumb=!!e.closest('.breadcrumb,.breadcrumbs,#breadcrumb,#breadcrumbs,nav[aria-label="breadcrumb"]')||/\bUsers\s*[»›]/i.test(text);
                 names.push({name,crumb});
@@ -196,7 +196,7 @@
         if(best)return best.name;
         const title=norm(document.title||'');
         const m=title.match(new RegExp('^(.{1,100}?)\\s*\\(#'+id+'\\)(?:\\s*[-–|].*)?$'));
-        return m?m[1].replace(/^Users\s*[»›:/]\s*/i,'').trim():'';
+        return m?m[1].replace(/^Users(?:\s*[»›:/]\s*|\s+)/i,'').trim():'';
     }
     function decorate(){
         const recent=heading('Recent activity');
