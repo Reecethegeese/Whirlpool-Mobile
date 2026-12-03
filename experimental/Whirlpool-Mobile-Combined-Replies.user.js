@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Combined Replies Preview
 // @namespace    wp-plus-preview
-// @version      1.2
+// @version      1.3
 // @description  Independently stack Total and User Replies on Recent Activity
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -114,21 +114,24 @@
         document.getElementById('wpco-diagnostic')?.remove();
     }
     function apply(){if(document.querySelector('table.wpco-table'))return;for(const t of document.querySelectorAll('table'))merge(t);}
-    // A short initial grace period lets any optional alignment preview mark
-    // the original columns before they are merged. It is not a dependency.
-    const readyAt=performance.now()+350;
+    // Apply immediately at document-end, rather than waiting for other previews.
+    // Keep retries for late markup; do not hide the page or change its scroll position.
     let frame=0;
-    function schedule(){if(frame||performance.now()<readyAt)return;frame=requestAnimationFrame(()=>{frame=0;apply();});}
-    new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
-    window.addEventListener('pageshow',schedule);
-    [350,500,1000,1500,2500,4000].forEach(ms=>setTimeout(schedule,ms));
+    function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;apply();});}
+    function start(){
+        apply();
+        new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+        window.addEventListener('pageshow',schedule);
+        [100,250,500,1000,1500,2500,4000].forEach(ms=>setTimeout(schedule,ms));
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
     // A temporary local-only status, visible only if the preview cannot merge.
     setTimeout(()=>{
         if(document.querySelector('table.wpco-table')||document.getElementById('wpco-diagnostic'))return;
         const h=[...document.querySelectorAll('h1,h2,h3,h4')].find(e=>norm(e.textContent)==='recentactivity');
         if(!h)return;
         const d=document.createElement('div');d.id='wpco-diagnostic';
-        d.textContent='WP+ Combined Replies v1.2: '+reason;
+        d.textContent='WP+ Combined Replies v1.3: '+reason;
         d.style.cssText='font:11px/1.4 system-ui,sans-serif!important;padding:4px 8px!important;color:inherit!important;background:rgba(128,128,128,.12)!important;';
         h.after(d);
     },4500);
