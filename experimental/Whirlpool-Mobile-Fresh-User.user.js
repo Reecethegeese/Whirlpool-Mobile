@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Fresh User Preview
 // @namespace wp-plus-fresh-user-preview
-// @version 1.1
+// @version 1.2
 // @description Fresh-user test of the consolidated suite, with independent preferences
 // @match https://forums.whirlpool.net.au/*
 // @grant none
@@ -66,6 +66,7 @@ try {
     function showSetup(edit = false) {
         if (document.getElementById('wpm-public-setup')) return;
         const draftKey='setupDraft_v2';
+        const panel=document.getElementById('wpe-panel');if(panel)panel.hidden=true;
         const draft=(()=>{try{return JSON.parse(sessionStorage.getItem(draftKey)||'null')||{};}catch{return {};}})();
         const d=document.createElement('div');d.id='wpm-public-setup';
         d.setAttribute('role','region');d.setAttribute('aria-label','Whirlpool+ Mobile setup');
@@ -87,12 +88,12 @@ try {
         const form=document.createElement('form');
         const add=(tag,text,parent=form)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent.append(e);return e;};
         const head=add('div');head.className='wpu-setup-head';
-        add('h2',edit?'Edit WP+ profile':'Welcome to Whirlpool+',head);
+        add('h2',edit?'Edit WP+ profile · v1.2':'Welcome to Whirlpool+ · v1.2',head);
         const minimise=add('button','Minimise',head);minimise.type='button';
         const body=add('div');body.className='wpu-setup-body';
         add('p','Enter your username. WP+ can find your user number from matching profile links on this page.',body);
-        const name=add('input',null,add('label','Whirlpool username',body));name.required=true;name.maxLength=100;name.autocomplete='off';name.value=edit?identity?.name||'':draft.name||'';
-        const id=add('input',null,add('label','Numeric user ID',body));id.required=true;id.inputMode='numeric';id.pattern='[1-9][0-9]{0,14}';id.autocomplete='off';id.value=edit?identity?.id||'':draft.id||'';
+        const name=add('input',null,add('label','Whirlpool username',body));name.required=true;name.maxLength=100;name.autocomplete='off';name.value=draft.name??(edit?identity?.name||'':'');
+        const id=add('input',null,add('label','Numeric user ID',body));id.required=true;id.inputMode='numeric';id.pattern='[1-9][0-9]{0,14}';id.autocomplete='off';id.value=draft.id??(edit?identity?.id||'':'');
         const status=add('p','',body);status.setAttribute('role','status');
         const find=add('button','Find my user ID',body);find.type='button';
         const use=add('button','Use this profile',body);use.type='button';use.hidden=true;
@@ -101,7 +102,7 @@ try {
         add('p','Stored locally. No password needed.',body);
         const saveButton=add('button','Save and reload',body);saveButton.type='submit';
         const cancel=add('button',edit?'Cancel':'Not now',body);cancel.type='button';
-        let collapsed=!edit&&draft.collapsed===true;
+        let collapsed=draft.collapsed===true;
         const normal=v=>String(v||'').replace(/\s+/g,' ').trim().toLowerCase();
         const profileID=u=>{try{const url=new URL(u,location.href);return url.origin===location.origin?url.pathname.match(/^\/user\/([1-9]\d{0,14})\/?$/)?.[1]||'':'';}catch{return '';}};
         const currentID=profileID(location.href);
@@ -109,7 +110,7 @@ try {
         function profileName(){
             if(!currentID)return '';
             const suffix=new RegExp('\\s*\\(#'+currentID+'\\)\\s*$');
-            const candidates=[...document.querySelectorAll('.breadcrumb,.breadcrumbs,#breadcrumb,#breadcrumbs,nav[aria-label="breadcrumb"],h1,h2,a,span,li')];
+            const candidates=[...document.querySelectorAll('.breadcrumb,.breadcrumbs,#breadcrumb,#breadcrumbs,nav[aria-label="breadcrumb"],h1,h2,a,span,li,div')];
             for(const el of candidates){
                 const t=el.textContent.trim();if(t.length>180||!suffix.test(t))continue;
                 const n=t.replace(suffix,'').split(/[»›]/).pop().trim();
@@ -118,17 +119,20 @@ try {
             const m=document.title.match(new RegExp('^(.{1,100}?)\\s*\\(#'+currentID+'\\)(?:\\s*[-–|].*)?$'));
             return m?.[1]?.trim()||'';
         }
-        function remember(){if(edit)return;try{sessionStorage.setItem(draftKey,JSON.stringify({name:name.value,id:id.value,collapsed}));}catch{}}
+        function remember(){try{sessionStorage.setItem(draftKey,JSON.stringify({name:name.value,id:id.value,collapsed,editing:edit}));}catch{}}
         function setCollapsed(value){collapsed=value;body.hidden=value;d.classList.toggle('wpu-minimised',value);minimise.textContent=value?'Resume setup':'Minimise';minimise.setAttribute('aria-expanded',String(!value));remember();}
+        const headerSelector='header,#header,#topbar,#top,.header,.topbar,#user-menu,#usermenu,#nav,#navigation';
+        const linkName=a=>String(a.textContent||'').replace(/⭐/g,'').trim();
         function detect(manual=false){
             const wanted=normal(name.value);if(!wanted){if(manual)status.textContent='Enter your username first, or open your own profile.';return;}
-            const matches=new Set(anchors().filter(a=>normal(a.textContent.replace(/⭐/g,''))===wanted||normal(a.getAttribute('title'))===wanted).map(a=>profileID(a.href)));
+            const matches=new Set(anchors().filter(a=>normal(linkName(a))===wanted||normal(a.getAttribute('title'))===wanted||normal(a.getAttribute('aria-label'))===wanted).map(a=>profileID(a.href)));
+            if(edit&&identity&&normal(identity.name)===wanted)matches.add(identity.id);
             if(currentID&&normal(profileName())===wanted)matches.add(currentID);
             if(matches.size===1){id.value=[...matches][0];status.textContent='User ID found: '+id.value+'. Check that this is your own account.';remember();}
             else if(manual)status.textContent=matches.size?'Multiple IDs match. Open your own profile and use its ID.':'No matching profile link on this page. Browse to your profile or enter your ID manually.';
         }
         minimise.addEventListener('click',()=>setCollapsed(!collapsed));
-        cancel.addEventListener('click',()=>{if(edit){d.remove();style.remove();}else setCollapsed(true);});
+        cancel.addEventListener('click',()=>{if(edit){try{sessionStorage.removeItem(draftKey);}catch{}d.remove();style.remove();}else setCollapsed(true);});
         name.addEventListener('input',()=>{id.value='';status.textContent='';remember();detect();});
         id.addEventListener('input',remember);
         find.addEventListener('click',()=>detect(true));
@@ -137,9 +141,15 @@ try {
             use.addEventListener('click',()=>{const profile=profileName();if(profile)name.value=profile;id.value=currentID;status.textContent='Profile ID selected. Confirm that this is your own profile.';remember();});
         }
         browse.addEventListener('click',()=>{
-            const a=anchors().find(a=>!a.closest('.reply')&&/^(?:my profile|my recent activity|recent activity|my activity)(?:\s*\(\d+\))?$/i.test(a.textContent.trim()));
+            detect();
+            const knownID=id.value.trim();
+            const wanted=normal(name.value);
+            const a=anchors().find(a=>!a.closest('.reply,#wpe-panel')&&(/^(?:my profile|my recent activity|recent activity|my activity)(?:\s*\(\d+\))?$/i.test(a.textContent.trim())||(wanted&&a.closest(headerSelector)&&normal(linkName(a))===wanted)));
             setCollapsed(true);
-            if(a)location.assign(a.href);
+            if(/^[1-9]\d{0,14}$/.test(knownID)){location.assign('/user/'+knownID);return;}
+            if(a){location.assign(a.href);return;}
+            status.textContent='Open your Whirlpool account menu and select Recent Activity, then resume setup.';
+            // The page is no longer covered by a modal or settings overlay.
         });
         form.addEventListener('submit',e=>{
             e.preventDefault();
@@ -157,8 +167,15 @@ try {
         });
 
         d.append(form);(document.head||document.documentElement).append(style);document.body.append(d);
-        if(!edit&&currentID&&collapsed)setCollapsed(false);else setCollapsed(collapsed);
+        if(!name.value){
+            const candidates=anchors().filter(a=>a.closest(headerSelector)&&!a.closest('.reply')&&linkName(a)&&linkName(a).length<=100&&!/^(?:profile|my profile|my activity|recent activity|my recent activity|users|whims|account|settings)$/i.test(linkName(a)));
+            const pairs=new Map(candidates.map(a=>[profileID(a.href),linkName(a)]));
+            if(pairs.size===1){const [candidateID,candidateName]=[...pairs][0];name.value=candidateName;id.value=candidateID;status.textContent='Possible account found. Check your username and ID before saving.';}
+        }
+        if(currentID&&collapsed)setCollapsed(false);else setCollapsed(collapsed);
         if(!id.value)detect();
+        if(currentID&&!id.value){status.textContent='This page has user ID '+currentID+'. Tap Use this profile if it is yours.';}
+        remember();
     }
     if (!identity) {
         if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>showSetup(),{once:true});
@@ -203,6 +220,8 @@ try {
                 (document.head || document.documentElement).append(mask);
             }
             runOriginalModules();
+            // Resume an edit after the user navigated to another Whirlpool page.
+            try{if(JSON.parse(sessionStorage.getItem('setupDraft_v2')||'null')?.editing===true){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>showSetup(true),{once:true});else showSetup(true);}}catch{}
             if (!mask) { reveal(); return; }
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', afterLayout, {once:true});
@@ -3688,7 +3707,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Fresh User Preview 1.1 — separate test settings. Update checks refer to the public beta.'));
+    section.append(make('h3','Software updates'),make('small','Installed: Fresh User Preview 1.2 — separate test settings. Update checks refer to the public beta.'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -3988,7 +4007,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','Whirlpool+ Mobile — Fresh User Preview 1.1'),wpUpdateSettings());
+    box.append(make('h2','Whirlpool+ Mobile — Fresh User Preview 1.2'),wpUpdateSettings());
 
     const fields={};
 
