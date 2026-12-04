@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         WP+ Centred Category Headings Preview
 // @namespace    wp-plus-preview
-// @version      1.3
-// @description  Centre Recent Activity headings and titles, and align right-hand category tags
+// @version      1.4
+// @description  Centred Recent Activity category headings, left-aligned titles and aligned right-hand tags
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
 // @run-at       document-end
@@ -13,8 +13,8 @@
     const style=document.createElement('style');
     style.id='wpra-align-style';
     style.textContent=
-      'html body table.wpra-align-table .wpra-title-cell{position:relative!important;text-align:center!important;padding-left:32px!important;text-indent:0!important;}' +
-      'html body table.wpra-align-table .wpra-title-cell .wpct-title{display:block!important;float:none!important;width:auto!important;max-width:100%!important;min-width:0!important;margin-inline:auto!important;text-align:center!important;text-indent:0!important;box-sizing:border-box!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell{position:relative!important;text-align:left!important;padding-left:32px!important;text-indent:0!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell .wpct-title{display:block!important;float:none!important;width:auto!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;text-align:left!important;text-indent:0!important;box-sizing:border-box!important;}' +
       'html body table.wpra-align-table .wpra-title-cell button.wph-pin[data-wph-pin]{position:absolute!important;left:10px!important;width:20px!important;margin:0!important;padding:0!important;}' +
       'html body table.wpra-align-table .wpra-category{text-align:center!important;padding-left:10px!important;padding-right:10px!important;text-indent:0!important;}' +
       'html body table.wpra-align-table .wpra-category :is(a,div,span,b,strong){text-align:center!important;text-indent:0!important;margin-left:0!important;padding-left:0!important;}' +
@@ -111,11 +111,17 @@
         }
     }
     function titleCentre(data){
-        // Use the centre of the laid-out title blocks, not the whole table.
-        // A median avoids a single unusual row moving every category.
-        const centres=data.map(({title})=>title.getBoundingClientRect())
-            .filter(r=>r.width>0&&Number.isFinite(r.left)&&Number.isFinite(r.right))
-            .map(r=>(r.left+r.right)/2).sort((a,b)=>a-b);
+        // Keep category headings centred over the title column even when
+        // title text is left aligned or an individual title has a short width.
+        const centres=data.map(({title})=>{
+            const cell=title.closest('td,th');
+            if(!cell)return NaN;
+            const r=cell.getBoundingClientRect(),cs=getComputedStyle(cell);
+            if(!r.width)return NaN;
+            const left=r.left+(parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.paddingLeft)||0);
+            const right=r.right-(parseFloat(cs.borderRightWidth)||0)-(parseFloat(cs.paddingRight)||0);
+            return (left+right)/2;
+        }).filter(Number.isFinite).sort((a,b)=>a-b);
         if(!centres.length)return null;
         const m=Math.floor(centres.length/2);
         return centres.length%2?centres[m]:(centres[m-1]+centres[m])/2;
@@ -163,20 +169,20 @@
             if(!cell)continue;
             cell.classList.add('wpra-title-cell');
             set(cell,'padding-left','32px');
-            set(cell,'text-align','center');
+            set(cell,'text-align','left');
             set(cell,'text-indent','0px');
             set(title,'margin-left','0px');
             set(title,'padding-left','0px');
             title.classList.add('wpct-title');
-            set(title,'text-align','center');
+            set(title,'text-align','left');
             set(title,'display','block');
             set(title,'float','none');
             set(title,'width','auto');
             set(title,'min-width','0px');
             set(title,'max-width','100%');
-            set(title,'margin-left','auto');
-            set(title,'margin-right','auto');
-            set(title,'align-self','center');
+            set(title,'margin-left','0px');
+            set(title,'margin-right','0px');
+            set(title,'align-self','stretch');
             if(/flex/.test(getComputedStyle(title.parentElement).display)){
                 set(title,'flex','1 1 auto');
             }
@@ -184,13 +190,16 @@
                 set(p,'margin-left','0px');
                 set(p,'padding-left','0px');
                 set(p,'text-indent','0px');
-                set(p,'text-align','center');
+                set(p,'text-align','left');
                 const display=getComputedStyle(p).display;
-                if(/flex/.test(display))set(p,'justify-content','center');
+                if(/flex/.test(display))set(p,'justify-content','flex-start');
                 if(p.children.length===1&&p.contains(title)){
                     set(p,'float','none');set(p,'width','auto');
-                    set(p,'margin-left','auto');set(p,'margin-right','auto');
+                    set(p,'margin-left','0px');set(p,'margin-right','0px');
                 }
+            }
+            for(const links of cell.querySelectorAll('.wpa-thread-links')){
+                set(links,'text-align','left');set(links,'justify-content','flex-start');
             }
             const pin=cell.querySelector('button.wph-pin[data-wph-pin]');
             if(pin){
