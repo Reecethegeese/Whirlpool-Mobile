@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Fresh User Preview
 // @namespace wp-plus-fresh-user-preview
-// @version 1.4
+// @version 1.5
 // @description Fresh-user test of the consolidated suite, with independent preferences
 // @match https://forums.whirlpool.net.au/*
 // @grant none
@@ -93,7 +93,7 @@ try {
         const form=document.createElement('div');form.className='wpu-setup-card';
         const add=(tag,text,parent=form)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent.append(e);return e;};
         const head=add('div');head.className='wpu-setup-head';
-        add('h2',edit?'Edit WP+ profile · v1.4':'Welcome to Whirlpool+ · v1.4',head);
+        add('h2',edit?'Edit WP+ profile · v1.5':'Welcome to Whirlpool+ · v1.5',head);
         const minimise=add('button','Minimise',head);minimise.type='button';
         const actions=add('div');actions.className='wpu-setup-actions';
         const saveButton=add('button','Save and reload',actions);saveButton.type='button';
@@ -3723,7 +3723,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Fresh User Preview 1.4 — separate test settings. Update checks refer to the public beta.'));
+    section.append(make('h3','Software updates'),make('small','Installed: Fresh User Preview 1.5 — separate test settings. Update checks refer to the public beta.'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -4023,7 +4023,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','Whirlpool+ Mobile — Fresh User Preview 1.4'),wpUpdateSettings());
+    box.append(make('h2','Whirlpool+ Mobile — Fresh User Preview 1.5'),wpUpdateSettings());
 
     const fields={};
 
@@ -8109,7 +8109,8 @@ try {
         #wpram-profile .wpram-identity {flex:1;min-width:0;overflow-wrap:anywhere}
         #wpram-profile .wpram-name {font-size:16px;font-weight:700;line-height:1.25}
         #wpram-profile .wpram-status {font-size:12px;opacity:.75;margin-top:3px}
-        #wpram-profile .wpram-online {
+        #wpram-profile .wpram-online,
+        #wpram-profile .wpram-offline {
             display:inline-flex;align-items:center;gap:5px;
             font-size:11px;white-space:nowrap;
             border:1px solid #27904b55;border-radius:999px;padding:3px 7px;
@@ -8133,13 +8134,9 @@ try {
         #wpram-profile.wpram-other .wpram-aura-long .wpram-value {
             font-size:13px!important;line-height:1.3!important;overflow-wrap:normal;word-break:normal;
         }
-        #wpram-profile.wpram-other .wpram-offline {
-            display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:1.25;
-            font-weight:500;border:1px solid #80808055;border-radius:999px;padding:3px 7px;
-            background:#80808012;color:inherit;max-width:100%;box-sizing:border-box;
-            margin-top:6px;white-space:normal;
-        }
-        #wpram-profile.wpram-other .wpram-offline .wpram-dot {background:#808080}
+        #wpram-profile .wpram-offline {border-color:#d34b4b66;background:#d34b4b14}
+        #wpram-profile .wpram-offline .wpram-dot {background:#d34b4b}
+        #wpram-profile .wpram-last-seen {font-size:11px;opacity:.75;margin-top:4px;overflow-wrap:anywhere}
         #wpram-profile.wpram-other .wpram-contact .wpram-value,
         #wpram-profile.wpram-other .wpram-contact .wpram-value * {
             font-size:12px!important;line-height:1.4!important;font-weight:500!important;
@@ -8299,9 +8296,9 @@ try {
         const isOnline=online && /^user is online now\.?$/i.test(norm(online.value.textContent));
         const ownName=username();
         const other=!ownName;
-        const offlineText=other&&online&&!isOnline?norm(online.value.textContent):'';
+        const offlineText=online&&!isOnline?norm(online.value.textContent):'';
         const lastSeen=offlineText.match(/^user was last online\s+(.+?)\.?$/i);
-        const offlineBadge=lastSeen?'Last seen '+lastSeen[1]:(/^user is (?:currently )?offline\.?$/i.test(offlineText)?'Offline':'');
+        const offlineBadge=!!lastSeen||/^user is (?:currently )?offline\.?$/i.test(offlineText);
         const wrapper=make('section',other?'wpram-other':null);wrapper.id='wpram-profile';
         const details=make('details','wpram-card');
         try{details.open=localStorage.getItem('wpFreshRecentActivityProfileCollapsed_v2')==='0';}catch{details.open=false;}
@@ -8319,14 +8316,10 @@ try {
         if(name) identity.append(make('div','wpram-name',name));
         const statusValue=make('div',name?'wpram-status':'wpram-name');
         valueInto(statusValue,status);identity.append(statusValue);
-        if(offlineBadge){
-            const badge=make('span','wpram-offline',offlineBadge);
-            badge.prepend(make('span','wpram-dot'));
-            badge.title=offlineText;identity.append(badge);
-        }
+        if(lastSeen)identity.append(make('div','wpram-last-seen','Last seen '+lastSeen[1]));
         header.append(avatar,identity);
-        if(isOnline){
-            const badge=make('span','wpram-online','Online');
+        if(isOnline||offlineBadge){
+            const badge=make('span',isOnline?'wpram-online':'wpram-offline',isOnline?'Online':'Offline');
             badge.prepend(make('span','wpram-dot'));
             badge.title=norm(online.value.textContent);header.append(badge);
         }
