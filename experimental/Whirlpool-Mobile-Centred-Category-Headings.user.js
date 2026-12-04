@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Centred Category Headings Preview
 // @namespace    wp-plus-preview
-// @version      1.7
+// @version      1.8
 // @description  Centred Recent Activity headings, aligned titles and tags, and OP badges for thread starters
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -18,6 +18,8 @@
       'html body table.wpra-align-table .wpra-title-cell .wpct-title{display:inline!important;float:none!important;width:auto!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;text-align:left!important;text-indent:0!important;box-sizing:border-box!important;}' +
       'html body table.wpra-align-table .wpra-title-cell .wpct-title.wpct-op,html body table.wpra-align-table .wpra-title-cell .wpct-title.wpct-op *{font-style:normal!important;}' +
       'html body table.wpra-align-table .wpra-title-cell .wpct-title.wpct-op::after{content:"OP";display:inline-block!important;vertical-align:baseline!important;margin-left:4px!important;padding:1px 4px!important;border-radius:4px!important;background:rgba(107,118,185,.15)!important;color:#555e8d!important;font:500 9px/1.25 system-ui,sans-serif!important;letter-spacing:0!important;text-decoration:none!important;white-space:nowrap!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell.wpct-op-under-pin .wpct-title.wpct-op::after{content:none!important;display:none!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell.wpct-op-under-pin::after{content:"OP";position:absolute!important;left:20px!important;top:min(var(--wpct-op-top,28px),calc(100% - 14px))!important;transform:translateX(-50%)!important;display:block!important;margin:0!important;padding:1px 3px!important;border-radius:4px!important;background:rgba(107,118,185,.15)!important;color:#555e8d!important;font:500 8px/1.25 system-ui,sans-serif!important;letter-spacing:0!important;white-space:nowrap!important;pointer-events:none!important;z-index:1;}' +
       'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links{display:inline!important;clear:none!important;float:none!important;width:auto!important;max-width:none!important;margin:0 0 0 4px!important;padding:0!important;vertical-align:baseline!important;text-align:left!important;white-space:normal!important;}' +
       'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links a{display:inline!important;white-space:nowrap!important;vertical-align:baseline!important;}' +
       'html body table.wpra-align-table .wpra-title-cell button.wph-pin[data-wph-pin]{position:absolute!important;left:10px!important;width:20px!important;margin:0!important;padding:0!important;}' +
@@ -246,10 +248,16 @@
                 set(links,'text-align','left');
             }
             const pin=cell.querySelector('button.wph-pin[data-wph-pin]');
+            const underPin=!!pin&&title.classList.contains('wpct-op');
+            cell.classList.toggle('wpct-op-under-pin',underPin);
             if(pin){
                 set(pin,'left','10px');set(pin,'width','20px');set(pin,'margin','0px');
                 const line=title.getClientRects()[0],bounds=cell.getBoundingClientRect();
-                if(line)set(pin,'top',Math.max(0,line.top-bounds.top-cell.clientTop+(line.height-22)/2).toFixed(2)+'px');
+                if(line){
+                    const top=Math.max(0,line.top-bounds.top-cell.clientTop+(line.height-22)/2);
+                    set(pin,'top',top.toFixed(2)+'px');
+                    if(underPin)set(cell,'--wpct-op-top',(top+21).toFixed(2)+'px');
+                }
             }
             for(const i of indexes.slice(0,combined?1:2)){
                 const c=at(row,i);
