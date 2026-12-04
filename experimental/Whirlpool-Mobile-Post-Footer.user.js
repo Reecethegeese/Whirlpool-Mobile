@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Post Footer Icons Preview
 // @namespace    wp-plus-preview
-// @version      1.6
+// @version      1.7
 // @description  Compact post footer with icons; hide URL when Share is available
 // @match        https://forums.whirlpool.net.au/thread/*
 // @grant        none
@@ -148,11 +148,12 @@ function apply(post){
  while(walker.nextNode()){const n=walker.currentNode;if(n.nodeValue.trim()&&visible(n.parentElement)&&!source.contains(n)&&!controls.some(c=>c.original.contains(n))&&!/^[\s|·]+$/.test(n.nodeValue)){fail(post,'additional visible footer text',footer);return;}}
  const row=document.createElement('div');row.className='wpf-new-row';
  const actions=[];
- for(const kind of ['reply','herring','edit','save','share','quote']){
+ for(const kind of ['reply','quote','herring','edit','save','share']){
   const original=by.get(kind);if(!original||!original.getClientRects().length)continue;
   const button=document.createElement('button');button.type='button';button.className='wpf-new-action';button.dataset.kind=kind;
   const caption=document.createElement('span');button.append(icon(kind),caption);
-  button.style.setProperty('--wpf-color',getComputedStyle(original).color);
+  const muted=by.get('herring');
+  button.style.setProperty('--wpf-color',['save','share'].includes(kind)?(muted?getComputedStyle(muted).color:getComputedStyle(source).color):getComputedStyle(original).color);
   button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(original.isConnected)original.click();});
   row.append(button);actions.push({kind,original,button,caption});
  }
