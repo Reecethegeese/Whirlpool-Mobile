@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 1.3
+// @version 1.4
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -52,26 +52,46 @@ return list;
 function archiveURL(value,base=here){
  try{
  const u=new URL(value,base);
- if(u.origin!==here.origin||u.search||u.hash)return null;
+ if(u.origin!==here.origin||u.search||u.hash||u.username||u.password)return null;
  const m=u.pathname.match(/^\/archive\/([a-z0-9]+)(?:-([1-9]\d*))?\/?$/i);
  return m?.[1]===thread?u:null;
  }catch{return null;}
 }
-function findArchive(){
- for(const a of $$('a[href]')){
- if(a.closest('.reply,#wpe-panel,#wpa-archive-search,form'))continue;
- const u=archiveURL(a.getAttribute('href'));
- if(u)return u;
+function sectionNumber(u){return Number(u.pathname.match(/-(\d+)\/?$/)?.[1]||1);}
+const catalogKey='wpArchiveTestCatalog:'+thread;
+const sections=new Map([[1,new URL('/archive/'+thread,here.origin).href]]);
+let nativeArchive=false;
+function collectSections(root=document,base=here){
+ for(const a of $$('a[href]',root)){
+  if(a.closest('.reply,#wpe-panel,#wpa-archive-search,form'))continue;
+  const u=archiveURL(a.getAttribute('href'),base);
+  if(u&&Number.isSafeInteger(sectionNumber(u))&&sections.size<100){sections.set(sectionNumber(u),u.href);nativeArchive=true;}
  }
- return null;
+}
+try{
+ const saved=JSON.parse(sessionStorage.getItem(catalogKey)||'null');
+ if(saved&&Date.now()-saved.time<600000&&Array.isArray(saved.links))for(const pair of saved.links.slice(0,100)){
+  const u=archiveURL(pair[1]);
+  if(u&&Number.isSafeInteger(sectionNumber(u)))sections.set(sectionNumber(u),u.href);
+ }
+}catch{}
+function rememberSections(){try{sessionStorage.setItem(catalogKey,JSON.stringify({time:Date.now(),links:[...sections]}));}catch{}}
+function refreshSections(){
+ if(!sectionSelect)return;
+ const current=sectionSelect.value||'1';sectionSelect.replaceChildren();
+ for(const [n,url] of [...sections].sort((a,b)=>a[0]-b[0])){
+  const o=mk('option','Archive section '+n);o.value=String(n);sectionSelect.append(o);
+ }
+ sectionSelect.value=sections.has(Number(current))?current:'1';
+ sectionSelect.disabled=attempted||busy;
 }
 function smallThread(){
  const text=$('.wpp-current')?.textContent.replace(/,/g,'')||'';
  const count=text.match(/\d+\s*\/\s*(\d+)/);
- if(count)return Number(count[1])<=50;
+ if(count)return Number(count[1])<=100;
  return false; // Fail closed when the actual page count is unknown.
 }
-let archive=null,cache=null,attempted=false,requests=0,bytes=0,loadMs=0,controller=null,busy=false,dialog,query,author,quotes,search,stop,status,results;
+let archive=null,cache=null,attempted=false,requests=0,bytes=0,loadMs=0,controller=null,busy=false,dialog,query,author,quotes,search,stop,status,results,sectionSelect;
 function hasMore(root,url){
  return $$('a[href]',root).some(a=>{
  if(a.closest('.reply'))return false;
@@ -81,15 +101,23 @@ function hasMore(root,url){
 async function getArchive(){
  if(cache)return cache;
  if(attempted)throw Error('One archive request per page load. No automatic retries.');
- if(!smallThread())throw Error('Initial test is limited to public threads of 50 normal pages or fewer.');
- if(!archive){if(!confirm('Is this a publicly visible thread? Test one archive request without login credentials?'))throw Error('Cancelled.');archive=new URL('/archive/'+thread,here.origin);}
+ if(!smallThread())throw Error('Initial test is limited to public threads of 100 normal pages or fewer.');
+ const chosen=sections.get(Number(sectionSelect?.value||1));
+ if(!chosen)throw Error('No known archive section.');
+ archive=archiveURL(chosen);
+ if(!archive)throw Error('Invalid archive URL. No request made.');
+ if(!nativeArchive&&!confirm('Is this a publicly visible thread? Test one archive request without login credentials?'))throw Error('Cancelled.');
  const now=Date.now(),key='wpArchiveTestLastRequest';
  try{const previous=Number(sessionStorage.getItem(key)||0);if(now-previous<60000)throw Error('Limited test: wait at least 60 seconds between archive requests.');sessionStorage.setItem(key,String(now));}catch(e){if(e.message?.startsWith('Limited test:'))throw e;throw Error('Session storage unavailable; request not made.');}
- attempted=true;requests++;
+ // Revalidate the sole network request; never fall back to ordinary thread pages.
+ const safeURL=archiveURL(archive.href);
+ if(!safeURL||!sections.has(sectionNumber(safeURL))||sections.get(sectionNumber(safeURL))!==safeURL.href)throw Error('Archive URL rejected. No request made.');
+ attempted=true;requests++;refreshSections();
  controller=new AbortController();
  const signal=controller.signal,started=performance.now(),timeout=setTimeout(()=>controller.abort(),12000);
  try{
- const res=await fetch(archive.href,{credentials:'omit',redirect:'error',cache:'default',signal,referrerPolicy:'no-referrer'});
+ const res=await fetch(safeURL.href,{credentials:'omit',redirect:'error',cache:'default',signal,referrerPolicy:'no-referrer'});
+ if(res.redirected||!archiveURL(res.url)||res.url!==safeURL.href)throw Error('Unexpected archive response URL. Stopped.');
  if(!res.ok)throw Error('Archive HTTP '+res.status);
  if(!/text\/html/i.test(res.headers.get('content-type')||''))throw Error('Unexpected archive format');
  if(Number(res.headers.get('content-length')||0)>MAX_BYTES)throw Error('Archive too large for this limited test');
@@ -106,7 +134,8 @@ async function getArchive(){
  const blocked=blockList();
  const withQuotes=extract(root,1,archive,blocked,true),withoutQuotes=extract(root,1,archive,blocked,false);
  if(!withQuotes.length)throw Error('No readable posts found in archive. No fallback requests.');
- cache={withQuotes,withoutQuotes,partial:hasMore(root,archive),total:$$('.reply',root).length};
+ collectSections(root,archive);rememberSections();refreshSections();
+ cache={withQuotes,withoutQuotes,partial:sections.size>1||hasMore(root,archive),total:$$('.reply',root).length,section:sectionNumber(archive)};
  loadMs=Math.round(performance.now()-started);
  return cache;
  }finally{clearTimeout(timeout);controller=null;}
@@ -120,26 +149,34 @@ async function run(){
  try{
  const wasCached=!!cache,data=await getArchive(),posts=quotes.checked?data.withQuotes:data.withoutQuotes;
  const matches=posts.filter(p=>matchPost(p,terms,name));
- for(const p of matches.slice(0,MAX_RESULTS)){
+ let shown=0;
+ function showMore(){
+ const end=Math.min(matches.length,shown+MAX_RESULTS);
+ for(const p of matches.slice(shown,end)){
  const row=mk('article',null,'wpa-archive-result'),link=mk('a',p.author);link.href=p.link;
  link.addEventListener('click',()=>{if(dialog?.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
  const body=mk('p');highlighted(body,p.body,terms);row.append(link);if(p.date)row.append(mk('small',p.date));row.append(body);results.append(row);
  }
- status.textContent=matches.length+' matches · '+posts.length+' searchable posts · '+requests+' archive request this visit · '+(wasCached?'0 new requests (memory cache)':(bytes/1024).toFixed(0)+' KB in '+loadMs+' ms')+(data.partial?' · Additional archive sections exist; not searched.':' · First archive section only; completeness not verified.')+(matches.length>MAX_RESULTS?' · First 100 results shown.':'');
+ shown=end;
+ status.textContent=matches.length+' matches · '+posts.length+' searchable posts · '+requests+' archive request this visit · '+(wasCached?'0 new requests (memory cache)':(bytes/1024).toFixed(0)+' KB in '+loadMs+' ms')+' · Section '+data.section+(data.partial?' only. Other sections available after reopening the thread; no automatic downloads.':' only; completeness not verified.')+' · Showing '+shown+' of '+matches.length+'.';
+ if(shown<matches.length){const more=btn('Show next '+Math.min(MAX_RESULTS,matches.length-shown)+' results (no requests)',()=>{more.remove();showMore();});results.append(more);}
+ }
+ showMore();
  }catch(e){status.textContent=(e.name==='AbortError'?'Stopped or timed out':String(e.message||e))+' · '+requests+' archive request(s).';}
- finally{busy=false;search.disabled=false;stop.disabled=true;}
+ finally{busy=false;search.disabled=false;stop.disabled=true;refreshSections();}
 }
 function open(){
  if(!dialog){
  dialog=mk('dialog');dialog.id='wpa-archive-search';
- const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.3'),close);
+ const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.4'),close);
  query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
  author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
  quotes=mk('input');quotes.type='checkbox';const label=mk('label');label.append(quotes,' Include quoted text');
  search=btn('Search archive',run);stop=btn('Stop',()=>controller?.abort());stop.disabled=true;
+ sectionSelect=mk('select');sectionSelect.setAttribute('aria-label','Archive section');const sectionLabel=mk('label','Archive section (one per visit)');sectionLabel.append(sectionSelect);refreshSections();
  const actions=mk('div',null,'wpa-archive-actions');actions.append(search,stop);
- status=mk('p','Limited test: public threads up to 50 normal pages; one archive document per visit. Repeat searches use memory only.');status.setAttribute('role','status');
- results=mk('div',null,'wpa-archive-results');dialog.append(head,query,author,label,actions,status,results);
+ status=mk('p','Limited test: public threads up to 100 normal pages; one archive document per visit. Repeat searches use memory only.');status.setAttribute('role','status');
+ results=mk('div',null,'wpa-archive-results');dialog.append(head,query,author,sectionLabel,label,actions,status,results);
  document.body.append(dialog);dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
  query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();}});
  }
@@ -147,6 +184,9 @@ function open(){
 }
 const style=mk('style');style.textContent=`
 #wpa-archive-entry{display:flex;justify-content:center;margin:8px 0}
+html body .wps-preview-top.wpa-with-archive{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important}
+html body .wps-preview-top.wpa-with-archive #wpa-archive-entry{margin:0!important;min-width:0}
+html body .wps-preview-top.wpa-with-archive #wpa-archive-button{padding:5px 7px!important;font-size:12px!important;white-space:nowrap!important}
 #wpa-archive-button{padding:7px 12px;border:1px solid #8887;border-radius:9px;background:transparent;color:inherit;font:600 13px system-ui,sans-serif}
 #wpa-archive-search{width:min(94vw,580px)!important;max-height:76vh!important;max-height:76dvh!important;margin:auto!important;inset:0!important;overflow:auto!important;box-sizing:border-box!important;border:1px solid #80808088!important;border-radius:16px!important;background:#20242c!important;color:#f3f5f8!important;color-scheme:dark!important;padding:15px!important;font:15px/1.45 system-ui,sans-serif!important;overscroll-behavior:contain}
 #wpa-archive-search::backdrop{background:#0008}html body #wpa-archive-search,html body #wpa-archive-search *{box-sizing:border-box;color:#f3f5f8!important;text-shadow:none!important}html body #wpa-archive-search input::placeholder{color:#b8c1cd!important;opacity:1!important}html body #wpa-archive-search select,html body #wpa-archive-search option{background:#29333f!important;color:#f3f5f8!important}
@@ -167,12 +207,17 @@ html body #wpa-archive-search mark{background:#ffd85e!important;color:#171717!im
 function mount(){
  if($('#wpa-archive-entry')||$('#wps-thread-button')||window.__wpThreadSearchExperiment)return;
  const first=$('.reply');if(!first)return;
- archive=findArchive();
+ collectSections();
  const entry=mk('div');entry.id='wpa-archive-entry';
  const button=btn('⌕ Search archive',open);button.id='wpa-archive-button';
- if(!smallThread()){button.disabled=true;button.textContent='Archive test: max 50 pages';button.title='Initial testing is limited to 50 normal pages or fewer.';}
- entry.append(button);first.before(entry);
+ if(!smallThread()){button.disabled=true;button.textContent='Archive test: max 100 pages';button.title='Initial testing is limited to 100 normal pages or fewer.';}
+ entry.append(button);first.before(entry);placeButton();
 }
-mount();[800,2000].forEach(ms=>setTimeout(()=>{archive=findArchive()||archive;const b=$('#wpa-archive-button');if(b&&smallThread()){b.disabled=false;b.textContent='⌕ Search archive';}mount();},ms));
+function placeButton(){
+ const entry=$('#wpa-archive-entry'),top=$('.wps-preview-top');
+ if(!entry||!top||top.contains(entry)||top.children.length!==2)return;
+ top.insertBefore(entry,top.children[1]);top.classList.add('wpa-with-archive');
+}
+mount();[800,2000,3600].forEach(ms=>setTimeout(()=>{collectSections();const b=$('#wpa-archive-button');if(b&&smallThread()){b.disabled=false;b.textContent='⌕ Search archive';}mount();placeButton();},ms));
 window.addEventListener('pagehide',()=>controller?.abort());
 })();
