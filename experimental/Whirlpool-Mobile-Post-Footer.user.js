@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Post Footer Icons Preview
 // @namespace    wp-plus-preview
-// @version      1.3
+// @version      1.4
 // @description  Compact post footer with icons; hide URL when Share is available
 // @match        https://forums.whirlpool.net.au/thread/*
 // @grant        none
@@ -22,8 +22,9 @@ html body .reply > .wpf-new-row{display:none!important}
 html.wpm-tools body .reply.wpf-new-ready:not(.wpe-collapsed):not(.wpe-block-hidden) > .wpf-new-row{
  display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;
  gap:2px 4px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;
- float:none!important;clear:both!important;grid-column:1/-1!important;flex:0 0 100%!important;
- margin:7px 0 0!important;padding:2px 9px 5px!important;background:transparent!important;
+ float:none!important;clear:both!important;grid-column:1/-1!important;flex:0 0 auto!important;
+ align-self:stretch!important;height:auto!important;min-height:0!important;max-height:none!important;
+ margin:5px 0 0!important;padding:2px 9px 5px!important;background:transparent!important;
 }
 html.wpm-tools body .reply.wpf-new-ready:not(.wpe-collapsed):not(.wpe-block-hidden) .wpf-native-hidden{display:none!important}
 html body .reply > .wpf-new-row .wpf-new-action,html body .reply > .wpf-new-row .wpf-new-date{
@@ -38,7 +39,7 @@ html body .reply > .wpf-new-row .wpf-new-action{cursor:pointer!important}
 html body .reply > .wpf-new-row .wpf-new-action[data-kind="reply"]{font-weight:600!important}
 html body .reply > .wpf-new-row .wpf-new-action[aria-pressed="true"]{color:#b89449!important;font-weight:700!important}
 html body .reply > .wpf-new-row .wpf-new-action svg{display:inline-block!important;width:10px!important;height:10px!important;flex:0 0 10px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.7!important}
-html body .reply > .wpf-new-row .wpf-new-date{font-size:9px!important;font-weight:400!important;margin-left:auto!important;justify-content:flex-end!important;color:var(--wpf-date-color,#666)!important;white-space:normal!important}
+html body .reply > .wpf-new-row .wpf-new-date{font-size:9px!important;font-weight:400!important;margin-left:auto!important;justify-content:flex-end!important;color:var(--wpf-date-color,#666)!important;white-space:nowrap!important;max-width:100%!important}
 html body .reply > .wpf-new-row :focus-visible{outline:1px solid currentColor!important;outline-offset:2px!important}
 `;
 (document.head||document.documentElement).append(style);
@@ -111,7 +112,9 @@ function sync(state){
   else if(pressed===null&&button.hasAttribute('aria-pressed'))button.removeAttribute('aria-pressed');
   const disabled=!!original.disabled||original.getAttribute('aria-disabled')==='true';if(button.disabled!==disabled)button.disabled=disabled;
  }
- const raw=(state.source.innerText||state.rawDate||state.source.textContent).trim(),short=compactDate(raw)||raw;
+ // innerText on a display:none element returns raw textContent, including hidden shortcodes.
+ // Use the visible timestamp captured before hiding the native footer.
+ const raw=state.rawDate,short=compactDate(raw)||raw;
  if(state.date.textContent!==short)state.date.textContent=short;
  if(state.date.title!==raw)state.date.title=raw;
 }
@@ -145,13 +148,28 @@ function apply(post){
  const date=document.createElement(dateLink?'button':'span');if(dateLink){date.type='button';date.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();dateLink.click();});}
  date.className='wpf-new-date';date.style.setProperty('--wpf-date-color',getComputedStyle(source).color);row.append(date);
  const hidden=[footer];if(!footer.contains(source))hidden.push(source);
- const parent=footer.parentElement;
- if(parent&&parent!==post&&parent.contains(source)&&!parent.querySelector('.replytext,.replyuser,.replyuser-inner,.reply')){
+ // Collapse native footer-only wrappers, including ones with hidden shortcodes.
+ // Never collapse a post header, body or a wrapper with other visible content.
+ function footerOnly(parent){
+  if(parent===post||parent.matches('.replytext,.replyuser,.replyuser-inner,.reply')||parent.querySelector('.replytext,.replyuser,.replyuser-inner,.reply'))return false;
   const w=document.createTreeWalker(parent,NodeFilter.SHOW_TEXT);
-  let extra=false;while(w.nextNode()){const n=w.currentNode;if(n.nodeValue.trim()&&!hidden.some(e=>e.contains(n))){extra=true;break;}}
-  if(!extra&&[...parent.children].every(e=>hidden.some(h=>e===h||e.contains(h))||e.matches('br')))hidden.push(parent);
+  while(w.nextNode()){
+   const n=w.currentNode;
+   if(n.nodeValue.trim()&&visible(n.parentElement)&&!hidden.some(e=>e.contains(n)))return false;
+  }
+  for(const e of $$('a[href],button,input,textarea,select,img,iframe,video,audio,canvas,svg',parent)){
+   if(visible(e)&&!hidden.some(h=>h.contains(e)))return false;
+  }
+  return true;
  }
- const state={row,source,date,actions,hidden,rawDate:(source.innerText||source.textContent).trim()};sync(state);post.append(row);
+ for(const node of [footer,source]){
+  for(let p=node.parentElement;p&&p!==post;p=p.parentElement){
+   if(hidden.includes(p))continue;
+   if(!footerOnly(p))break;
+   hidden.push(p);
+  }
+ }
+ const state={row,source,date,actions,hidden,rawDate:(source.innerText||source.textContent).trim().replace(/\s+/g,' ')};sync(state);post.append(row);
  for(const e of hidden)e.classList.add('wpf-native-hidden');
  post.classList.add('wpf-new-ready');states.set(post,state);failures.delete(post);
  if(diagnostic?.isConnected&&!$$('.reply').some(p=>failures.has(p)&&!p.classList.contains('wpf-new-ready')))diagnostic.remove();
