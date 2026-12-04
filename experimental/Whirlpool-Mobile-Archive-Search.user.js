@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 1.5
+// @version 1.6
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -41,8 +41,30 @@ if(!includeQuotes)for(const e of $$('blockquote,p.reference,.quote,.quoted',copy
 for(const e of $$('br,p,div,li,blockquote,pre,h1,h2,h3',copy))e.append(' ');
 const text=normal(copy.textContent);if(!text)continue;
 const id=idOf(post);let link=null;
-if(id){const u=new URL('/thread/'+thread,here.origin);u.hash='r'+id;link=u.href;}
-else for(const a of $$('a[href]',post)){if(a.closest('.replytext'))continue;try{const u=new URL(a.getAttribute('href'),url);if(u.hostname==='whrl.pl'&&/^\/R[\w]+$/i.test(u.pathname)){u.protocol='https:';link=u.href;break;}}catch{}}
+// Prefer Whirlpool's own permanent post reference, not an unpaged thread hash.
+// Some archive templates expose the reference as plain text rather than an anchor.
+const metadata=post.cloneNode(true);
+for(const e of $$(' .replytext,blockquote,script,style,template',metadata))e.remove();
+for(const a of $$('a[href]',metadata)){
+ try{
+ const u=new URL(a.getAttribute('href'),url);
+ if(u.hostname==='whrl.pl'&&/^\/R[A-Za-z0-9]+$/.test(u.pathname)&&!u.search&&!u.hash&&!u.username&&!u.password){link='https://whrl.pl'+u.pathname;break;}
+ }catch{}
+}
+if(!link){
+ const m=metadata.textContent.match(/\bwhrl\.pl\/(R[A-Za-z0-9]+)\b/);
+ if(m)link='https://whrl.pl/'+m[1];
+}
+if(!link&&id){
+ for(const a of $$('a[href]',metadata)){
+  try{
+   const u=new URL(a.getAttribute('href'),url);
+   if(u.origin===here.origin&&u.pathname.replace(/\/$/,'')==='/thread/'+thread&&u.hash==='#r'+id&&/^[1-9]\d*$/.test(u.searchParams.get('p')||'')&&[...u.searchParams.keys()].every(k=>k==='p')){link=u.href;break;}
+  }catch{}
+ }
+}
+// If there is no native normal-view permalink, open the exact archive post instead.
+if(!link&&id){const u=archiveURL(url.href);if(u){u.hash='r'+id;link=u.href;}}
 if(!link)continue;
 list.push({key:id||link,author:normal(author.textContent.replace(/⭐/g,'')),date:normal($('.replydate',post)?.textContent||$('time',post)?.textContent||''),body:text,page,link});
 }
@@ -164,6 +186,7 @@ async function run(){
  const end=Math.min(matches.length,shown+MAX_RESULTS);
  for(const p of matches.slice(shown,end)){
  const row=mk('article',null,'wpa-archive-result'),link=mk('a',p.author);link.href=p.link;
+ link.title=p.link.includes('/archive/')?'Open archived post':'Open original post';
  link.addEventListener('click',()=>{if(dialog?.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
  const body=mk('p');highlighted(body,p.body,terms);row.append(link);if(p.date)row.append(mk('small',p.date));row.append(body);results.append(row);
  }
@@ -178,7 +201,7 @@ async function run(){
 function open(){
  if(!dialog){
  dialog=mk('dialog');dialog.id='wpa-archive-search';
- const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.5'),close);
+ const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.6'),close);
  query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
  author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
  quotes=mk('input');quotes.type='checkbox';const label=mk('label');label.append(quotes,' Include quoted text');
