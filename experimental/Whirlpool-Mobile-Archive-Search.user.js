@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 1.2
+// @version 1.3
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -68,7 +68,7 @@ function findArchive(){
 function smallThread(){
  const text=$('.wpp-current')?.textContent.replace(/,/g,'')||'';
  const count=text.match(/\d+\s*\/\s*(\d+)/);
- if(count)return Number(count[1])<=10;
+ if(count)return Number(count[1])<=50;
  return false; // Fail closed when the actual page count is unknown.
 }
 let archive=null,cache=null,attempted=false,requests=0,bytes=0,loadMs=0,controller=null,busy=false,dialog,query,author,quotes,search,stop,status,results;
@@ -81,7 +81,7 @@ function hasMore(root,url){
 async function getArchive(){
  if(cache)return cache;
  if(attempted)throw Error('One archive request per page load. No automatic retries.');
- if(!smallThread())throw Error('Initial test is limited to public threads of 10 normal pages or fewer.');
+ if(!smallThread())throw Error('Initial test is limited to public threads of 50 normal pages or fewer.');
  if(!archive){if(!confirm('Is this a publicly visible thread? Test one archive request without login credentials?'))throw Error('Cancelled.');archive=new URL('/archive/'+thread,here.origin);}
  const now=Date.now(),key='wpArchiveTestLastRequest';
  try{const previous=Number(sessionStorage.getItem(key)||0);if(now-previous<60000)throw Error('Limited test: wait at least 60 seconds between archive requests.');sessionStorage.setItem(key,String(now));}catch(e){if(e.message?.startsWith('Limited test:'))throw e;throw Error('Session storage unavailable; request not made.');}
@@ -132,13 +132,13 @@ async function run(){
 function open(){
  if(!dialog){
  dialog=mk('dialog');dialog.id='wpa-archive-search';
- const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.2'),close);
+ const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.3'),close);
  query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
  author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
  quotes=mk('input');quotes.type='checkbox';const label=mk('label');label.append(quotes,' Include quoted text');
  search=btn('Search archive',run);stop=btn('Stop',()=>controller?.abort());stop.disabled=true;
  const actions=mk('div',null,'wpa-archive-actions');actions.append(search,stop);
- status=mk('p','Limited test: public threads up to 10 normal pages; one archive document per visit. Repeat searches use memory only.');status.setAttribute('role','status');
+ status=mk('p','Limited test: public threads up to 50 normal pages; one archive document per visit. Repeat searches use memory only.');status.setAttribute('role','status');
  results=mk('div',null,'wpa-archive-results');dialog.append(head,query,author,label,actions,status,results);
  document.body.append(dialog);dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
  query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();}});
@@ -170,7 +170,7 @@ function mount(){
  archive=findArchive();
  const entry=mk('div');entry.id='wpa-archive-entry';
  const button=btn('⌕ Search archive',open);button.id='wpa-archive-button';
- if(!smallThread()){button.disabled=true;button.textContent='Archive test: small threads only';button.title='Initial testing is limited to 10 normal pages or fewer.';}
+ if(!smallThread()){button.disabled=true;button.textContent='Archive test: max 50 pages';button.title='Initial testing is limited to 50 normal pages or fewer.';}
  entry.append(button);first.before(entry);
 }
 mount();[800,2000].forEach(ms=>setTimeout(()=>{archive=findArchive()||archive;const b=$('#wpa-archive-button');if(b&&smallThread()){b.disabled=false;b.textContent='⌕ Search archive';}mount();},ms));
