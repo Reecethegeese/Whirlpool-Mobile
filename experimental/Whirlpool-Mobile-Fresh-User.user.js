@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Fresh User Preview
 // @namespace wp-plus-fresh-user-preview
-// @version 1.3
+// @version 1.4
 // @description Fresh-user test of the consolidated suite, with independent preferences
 // @match https://forums.whirlpool.net.au/*
 // @grant none
@@ -73,7 +73,7 @@ try {
         const style=document.createElement('style');
         style.textContent=`
         #wpm-public-setup{position:fixed!important;top:var(--wpu-setup-top,12vh)!important;bottom:auto!important;right:8px!important;left:8px!important;z-index:2147483647!important;display:flex!important;justify-content:center!important;pointer-events:none!important}
-        #wpm-public-setup form{pointer-events:auto!important;background:var(--wpm-surface,#20252c)!important;color:var(--wpm-text,#f3f5f8)!important;border:1px solid #8888!important;box-shadow:0 4px 20px #0006!important;border-radius:12px!important;padding:12px!important;width:min(100%,400px)!important;max-height:var(--wpu-setup-height,62vh)!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;box-sizing:border-box!important;font:13px/1.35 system-ui,sans-serif!important}
+        #wpm-public-setup .wpu-setup-card{pointer-events:auto!important;background:var(--wpm-surface,#20252c)!important;color:var(--wpm-text,#f3f5f8)!important;border:1px solid #8888!important;box-shadow:0 4px 20px #0006!important;border-radius:12px!important;padding:12px!important;width:min(100%,400px)!important;max-height:var(--wpu-setup-height,62vh)!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;box-sizing:border-box!important;font:13px/1.35 system-ui,sans-serif!important}
         #wpm-public-setup h2{font:700 17px/1.2 system-ui,sans-serif!important;color:inherit!important;margin:0!important}
         #wpm-public-setup label{display:block!important;margin:7px 0!important;color:inherit!important}
         #wpm-public-setup input{display:block!important;width:100%!important;box-sizing:border-box!important;border:1px solid #8888!important;border-radius:7px!important;padding:6px 8px!important;margin-top:3px!important;font:16px system-ui,sans-serif!important;background:var(--wpm-surface,#14181e)!important;color:inherit!important}
@@ -87,27 +87,27 @@ try {
         #wpm-public-setup .wpu-setup-body{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important}
         #wpm-public-setup.wpu-minimised{top:auto!important;bottom:72px!important}
         #wpm-public-setup .wpu-setup-body[hidden],#wpm-public-setup [hidden]{display:none!important}
-        #wpm-public-setup.wpu-minimised form{width:auto!important;margin-left:auto!important;padding:6px 9px!important}
+        #wpm-public-setup.wpu-minimised .wpu-setup-card{width:auto!important;margin-left:auto!important;padding:6px 9px!important}
         #wpm-public-setup.wpu-minimised h2{font-size:13px!important}
         `;
-        const form=document.createElement('form');
+        const form=document.createElement('div');form.className='wpu-setup-card';
         const add=(tag,text,parent=form)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent.append(e);return e;};
         const head=add('div');head.className='wpu-setup-head';
-        add('h2',edit?'Edit WP+ profile · v1.3':'Welcome to Whirlpool+ · v1.3',head);
+        add('h2',edit?'Edit WP+ profile · v1.4':'Welcome to Whirlpool+ · v1.4',head);
         const minimise=add('button','Minimise',head);minimise.type='button';
         const actions=add('div');actions.className='wpu-setup-actions';
-        const saveButton=add('button','Save and reload',actions);saveButton.type='submit';
+        const saveButton=add('button','Save and reload',actions);saveButton.type='button';
         const cancel=add('button',edit?'Cancel':'Not now',actions);cancel.type='button';
         const body=add('div');body.className='wpu-setup-body';
-        add('p','Enter your username to find your user ID.',body);
-        const name=add('input',null,add('label','Whirlpool username',body));name.required=true;name.maxLength=100;name.autocomplete='off';name.value=draft.name??(edit?identity?.name||'':'');
-        const id=add('input',null,add('label','Numeric user ID',body));id.required=true;id.inputMode='numeric';id.pattern='[1-9][0-9]{0,14}';id.autocomplete='off';id.value=draft.id??(edit?identity?.id||'':'');
+        add('p','Enter your public Whirlpool display name to find your user ID.',body);
+        const name=add('input',null,add('label','Whirlpool display name',body));name.type='text';name.required=true;name.maxLength=100;name.autocomplete='off';name.autocapitalize='none';name.spellcheck=false;name.setAttribute('data-lpignore','true');name.setAttribute('data-1p-ignore','true');name.setAttribute('data-bwignore','true');name.setAttribute('data-form-type','other');name.value=draft.name??(edit?identity?.name||'':'');
+        const id=add('input',null,add('label','Numeric user ID',body));id.required=true;id.inputMode='numeric';id.pattern='[1-9][0-9]{0,14}';id.autocomplete='off';id.setAttribute('data-lpignore','true');id.setAttribute('data-1p-ignore','true');id.setAttribute('data-bwignore','true');id.setAttribute('data-form-type','other');id.value=draft.id??(edit?identity?.id||'':'');
         const status=add('p','',body);status.setAttribute('role','status');
         const find=add('button','Find my user ID',body);find.type='button';
         const use=add('button','Use this profile',body);use.type='button';use.hidden=true;
         const browse=add('button','Browse to my profile',body);browse.type='button';
         add('p','ID not found? Minimise and open your profile or Recent Activity. Details are retained as you browse.',body);
-        add('p','Stored locally. No password needed.',body);
+        add('p','Not a login. Only your public display name and user ID are stored locally. Never enter your password.',body);
         let collapsed=draft.collapsed===true;
         const normal=v=>String(v||'').replace(/\s+/g,' ').trim().toLowerCase();
         const profileID=u=>{try{const url=new URL(u,location.href);return url.origin===location.origin?url.pathname.match(/^\/user\/([1-9]\d{0,14})\/?$/)?.[1]||'':'';}catch{return '';}};
@@ -165,7 +165,7 @@ try {
             status.textContent='Open your Whirlpool account menu and select Recent Activity, then resume setup.';
             // The page is no longer covered by a modal or settings overlay.
         });
-        form.addEventListener('submit',e=>{
+        saveButton.addEventListener('click',e=>{
             e.preventDefault();
             const value={name:name.value.trim(),id:id.value.trim()};
             if(!validIdentity(value)){status.textContent='Enter a valid username and numeric ID.';return;}
@@ -179,6 +179,7 @@ try {
             try{sessionStorage.removeItem('setupDraft_v2');}catch{}
             location.reload();
         });
+        for(const input of [name,id])input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();saveButton.click();}});
 
         d.append(form);(document.head||document.documentElement).append(style);document.body.append(d);
         fitSetup();window.addEventListener('resize',fitSetup);window.visualViewport?.addEventListener('resize',fitSetup);window.visualViewport?.addEventListener('scroll',fitSetup);
@@ -3722,7 +3723,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Fresh User Preview 1.3 — separate test settings. Update checks refer to the public beta.'));
+    section.append(make('h3','Software updates'),make('small','Installed: Fresh User Preview 1.4 — separate test settings. Update checks refer to the public beta.'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -4022,7 +4023,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','Whirlpool+ Mobile — Fresh User Preview 1.3'),wpUpdateSettings());
+    box.append(make('h2','Whirlpool+ Mobile — Fresh User Preview 1.4'),wpUpdateSettings());
 
     const fields={};
 
