@@ -16,6 +16,18 @@ If switching from a manually installed version, disable the old userscript befor
 
 Other compatible mobile userscript managers, such as Tampermonkey, may also support this installation link. Soul Browser is currently the tested browser. Manual TXT and JS downloads remain available on the [releases page](https://github.com/Reecethegeese/Whirlpool-Mobile/releases/latest).
 
+## Screenshots
+
+A preview of the mobile interface. Tap a screenshot to view it full size. Appearance depends on your selected theme and settings.
+
+<p align="center">
+  <a href="9831.jpg"><img src="9831.jpg" alt="Whirlpool+ Mobile screenshot 1" width="46%"></a>
+  <a href="9834.jpg"><img src="9834.jpg" alt="Whirlpool+ Mobile screenshot 2" width="46%"></a>
+  <br>
+  <a href="9837.jpg"><img src="9837.jpg" alt="Whirlpool+ Mobile screenshot 3" width="46%"></a>
+  <a href="9839.jpg"><img src="9839.jpg" alt="Whirlpool+ Mobile screenshot 4" width="46%"></a>
+</p>
+
 ## Public Beta 4.1 — v1.0.2-beta.2
 
 - Removed WP+ thread search and its automated page requests following moderator feedback. The existing Watch, Reply, Pin, Saved and pagination controls remain.
