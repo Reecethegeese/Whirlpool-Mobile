@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Post Footer Icons Preview
 // @namespace    wp-plus-preview
-// @version      1.2
+// @version      1.3
 // @description  Compact post footer with icons; hide URL when Share is available
 // @match        https://forums.whirlpool.net.au/thread/*
 // @grant        none
@@ -50,7 +50,7 @@ const classify=e=>{
  return /^(reply|herring|url|edit)$/.test(t)?t:null;
 };
 function compactDate(raw,year=new Date().getFullYear()){
- const t=String(raw||'').trim().replace(/\s+/g,' ').replace(/^posted\s*/i,'');
+ const t=String(raw||'').trim().replace(/\s+/g,' ').replace(/^posted\s*/i,'').replace(/\s+(?:AEST|AEDT|ACST|ACDT|AWST|UTC|GMT)$/i,'');
  const clock='(\\d{1,2}:\\d{2})\\s*(am|pm)';
  let m=t.match(new RegExp('^(Today|Yesterday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\s+(?:at\\s+)?'+clock+'$','i'));
  if(m){
@@ -65,13 +65,33 @@ function compactDate(raw,year=new Date().getFullYear()){
  }
  return null;
 }
+function visible(e){
+ return !!e?.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none';
+}
 function nativeDate(post,controls){
  const exclude='.replytext,.replyuser,.replyuser-inner,.wpf-new-row,.wpm-toolbar';
- const candidates=$$('*',post).filter(e=>!e.closest(exclude)&&!e.matches('script,style,svg,path')&&!controls.some(c=>e.contains(c)||c.contains(e))&&!e.querySelector('button,input,select,textarea')&&$$('a[href]',e).length<=1);
- const edited=candidates.find(e=>/^posted\b/i.test(e.textContent.trim())&&/\bedited\b/i.test(e.textContent)&&e.textContent.trim().length<180);
+ const candidates=$$('*',post).filter(e=>!e.closest(exclude)&&!e.querySelector(exclude)&&visible(e)&&!e.matches('script,style,svg,path,br')&&!controls.some(c=>e.contains(c)||c.contains(e))&&!e.querySelector('button,input,select,textarea'));
+ const raw=e=>(e.innerText||e.textContent||'').trim().replace(/\s+/g,' ');
+ const edited=candidates.find(e=>/^posted\b/i.test(raw(e))&&/\bedited\b/i.test(raw(e))&&raw(e).length<180&&$$('a[href]',e).length<=1);
  if(edited)return edited;
- const exact=candidates.filter(e=>compactDate(e.textContent));
- return exact.find(e=>/^posted\b/i.test(e.textContent.trim()))||exact.find(e=>e.matches('.replydate')||e.closest('.replydate'))||exact[0]||null;
+ const exact=candidates.filter(e=>compactDate(raw(e))&&$$('a[href]',e).length<=1);
+ return exact.find(e=>/^posted\b/i.test(raw(e)))||exact.find(e=>e.matches('.replydate')||e.closest('.replydate'))||exact[0]||null;
+}
+const failures=new WeakMap();
+let diagnostic;
+function fail(post,reason,footer){
+ failures.set(post,reason);
+ if(diagnostic?.isConnected)return;
+ diagnostic=document.createElement('button');diagnostic.type='button';diagnostic.textContent='Footer preview diagnostic';
+ diagnostic.style.cssText='display:block;margin:8px auto;padding:5px 8px;font:11px system-ui;position:relative;z-index:1';
+ diagnostic.addEventListener('click',()=>{
+  const p=$$('.reply').find(e=>failures.has(e)&&!e.classList.contains('wpf-new-ready'))||post;
+  const f=$$('.replytools',p).find(e=>$$('a[href],button',e).some(a=>classify(a)==='reply'))||$('.replytools',p);
+  const describe=e=>({tag:e.tagName,classes:typeof e.className==='string'?e.className:'',visible:visible(e),display:getComputedStyle(e).display});
+  const info={reason:failures.get(p),toolsEnabled:document.documentElement.classList.contains('wpm-tools'),footer:f?describe(f):null,controls:$$('a[href],button',p).filter(e=>!e.closest('.replytext,.replyuser,.replyuser-inner,.wpf-new-row')).slice(0,30).map(e=>({...describe(e),kind:classify(e),label:/^(reply|herring|url|edit|mark|save|saved|share|[+✓] quote)$/i.test(label(e))?label(e):'[other]'})),dateCandidates:$$('*',p).filter(e=>!e.closest('.replytext,.replyuser,.replyuser-inner,.wpf-new-row')&&e.children.length<5&&/^(?:posted\b|today\b|yesterday\b|\d{4}-[a-z]{3}-\d{1,2})/i.test((e.textContent||'').trim())&&e.textContent.length<160).slice(0,12).map(e=>({...describe(e),format:compactDate(e.textContent)?'recognised':'unrecognised'}))};
+  prompt('Copy this diagnostic (no post text or URLs):',JSON.stringify(info));
+ });
+ const first=$('.reply');if(first)first.before(diagnostic);
 }
 const states=new WeakMap();
 function clear(post){
@@ -91,7 +111,7 @@ function sync(state){
   else if(pressed===null&&button.hasAttribute('aria-pressed'))button.removeAttribute('aria-pressed');
   const disabled=!!original.disabled||original.getAttribute('aria-disabled')==='true';if(button.disabled!==disabled)button.disabled=disabled;
  }
- const raw=state.source.textContent.trim(),short=compactDate(raw)||raw;
+ const raw=(state.source.innerText||state.rawDate||state.source.textContent).trim(),short=compactDate(raw)||raw;
  if(state.date.textContent!==short)state.date.textContent=short;
  if(state.date.title!==raw)state.date.title=raw;
 }
@@ -101,16 +121,16 @@ function apply(post){
  if(old&&old.row.isConnected&&old.source.isConnected&&old.actions.every(a=>a.original.isConnected)&&old.hidden.every(e=>e.isConnected)){sync(old);return;}
  if(old)clear(post);
  const footer=$$('.replytools',post).find(f=>$$('a[href],button',f).some(e=>classify(e)==='reply'));
- if(!footer)return;
+ if(!footer){fail(post,'native replytools not found');return;}
  const all=$$('a[href],button',footer),controls=all.map(e=>({original:e,kind:classify(e)})).filter(x=>x.kind);
  const by=new Map(controls.map(c=>[c.kind,c.original]));
- if(!['reply','save','share','quote'].every(k=>by.has(k)))return;
- if(!by.get('share').getClientRects().length)return;
- const source=nativeDate(post,controls.map(x=>x.original));if(!source)return;
- if(all.some(e=>!classify(e)&&!source.contains(e)&&e.getClientRects().length))return;
+ if(!['reply','save','share','quote'].every(k=>by.has(k))){fail(post,'missing required control: '+['reply','save','share','quote'].filter(k=>!by.has(k)).join(','),footer);return;}
+ if(!visible(by.get('share'))){fail(post,'share not visible',footer);return;}
+ const source=nativeDate(post,controls.map(x=>x.original));if(!source){fail(post,'timestamp not found',footer);return;}
+ if(all.some(e=>!classify(e)&&!source.contains(e)&&visible(e))){fail(post,'additional visible native action',footer);return;}
  // Refuse to hide unfamiliar visible footer text, including edit notices.
  const walker=document.createTreeWalker(footer,NodeFilter.SHOW_TEXT);
- while(walker.nextNode()){const n=walker.currentNode;if(n.nodeValue.trim()&&!source.contains(n)&&!controls.some(c=>c.original.contains(n))&&!/^[\s|·]+$/.test(n.nodeValue)){return;}}
+ while(walker.nextNode()){const n=walker.currentNode;if(n.nodeValue.trim()&&visible(n.parentElement)&&!source.contains(n)&&!controls.some(c=>c.original.contains(n))&&!/^[\s|·]+$/.test(n.nodeValue)){fail(post,'additional visible footer text',footer);return;}}
  const row=document.createElement('div');row.className='wpf-new-row';
  const actions=[];
  for(const kind of ['reply','herring','edit','save','share','quote']){
@@ -131,9 +151,10 @@ function apply(post){
   let extra=false;while(w.nextNode()){const n=w.currentNode;if(n.nodeValue.trim()&&!hidden.some(e=>e.contains(n))){extra=true;break;}}
   if(!extra&&[...parent.children].every(e=>hidden.some(h=>e===h||e.contains(h))||e.matches('br')))hidden.push(parent);
  }
- const state={row,source,date,actions,hidden};sync(state);post.append(row);
+ const state={row,source,date,actions,hidden,rawDate:(source.innerText||source.textContent).trim()};sync(state);post.append(row);
  for(const e of hidden)e.classList.add('wpf-native-hidden');
- post.classList.add('wpf-new-ready');states.set(post,state);
+ post.classList.add('wpf-new-ready');states.set(post,state);failures.delete(post);
+ if(diagnostic?.isConnected&&!$$('.reply').some(p=>failures.has(p)&&!p.classList.contains('wpf-new-ready')))diagnostic.remove();
 }
 let frame=0;const pending=new Set();
 function schedule(post){
