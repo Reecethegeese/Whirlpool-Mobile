@@ -1,13 +1,39 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Public Beta
-// @version 1.0.1-beta.1
+// @version 1.0.2-beta.1
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/main/Whirlpool-Mobile-Public-Beta.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/main/Whirlpool-Mobile-Public-Beta.user.js
 // @match https://forums.whirlpool.net.au/*
 // @grant none
 // @run-at document-start
 // ==/UserScript==
+// Public Beta 4 — combined mobile suite.
+// Enable only one WP+ userscript at a time.
+// Existing storage keys are retained, including separate post footer preferences.
+// Setup and profile status updates ported from Fresh User Preview 1.5; original settings retained.
+// Source manifest (verified base versions and Git blob SHAs):
+// Settings-Cleanup v1.2.1 — dca3ecd953f90bfb7846a6fd5f14d4d4ad5d93da
+// Original-Homepage v1.2 — 9860cf4fa0b8e18f58a2eebfabc78bd460549986
+// Post-Footer v2.0 — 044f7a2159c62286dc0792e7cba7ee0d5d1f2e87
+// Thread-Toolbar-Preview v1.4.4 — 0c7293dda03979797b62e8434111b0a8cdcda890
+// Day-Bubbles v1.14 — 8a5a922b6fcde8e414aba40b5303091aa1667e2d
+// Centred-Category-Headings v1.12 — 4b0561d03c441127500b2a4b8e536a7ccaf94597
+// Combined-Replies v1.3 — fbcf273a41cd0bc4f28aebd1d671600315b896fb
+// Recent-Activity v1.5 — 4e63d3a30b7344bddb948475d410001daa82de2d
+// Left-Pin v1.0 — 40fbaaf1458dd099e352978bf40e2da0bb693d7c
 
+;(function consolidatedPreview(){
+'use strict';
+if(location.hostname!=='forums.whirlpool.net.au')return;
+if(window.__wpConsolidatedPreview)return;
+if(!(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer: coarse)').matches)))return;
+if(window.__wpUnified||window.__wp44Starting){console.warn('WP+ Consolidated: disable the older main suite and reload.');return;}
+window.__wpConsolidatedPreview=true;
+const wpBeta4Layout=(()=>{try{return JSON.parse(window.localStorage.getItem('wpmPublic_v1:wpModernInterface_v1')||'null')||{};}catch{return {};}})();
+const wpLayoutEnabled=key=>wpBeta4Layout[key]!==false;
+
+// ===== Bundled: Settings-Cleanup v1.2.1 =====
+try {
 ;(function () {
     'use strict';
     if (location.hostname !== 'forums.whirlpool.net.au') return;
@@ -40,37 +66,132 @@
     const identity = loadIdentity();
     function showSetup(edit = false) {
         if (document.getElementById('wpm-public-setup')) return;
-        const d = document.createElement('div'); d.id = 'wpm-public-setup';
-        d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true');
-        d.setAttribute('aria-label','Whirlpool+ Mobile setup');
-        const style = document.createElement('style');
-        style.textContent = `
-        #wpm-public-setup{position:fixed!important;inset:0!important;z-index:2147483647!important;background:#000a!important;display:grid!important;place-items:center!important;padding:16px!important;box-sizing:border-box!important}
-        #wpm-public-setup form{background:var(--wpm-surface,#20252c)!important;color:var(--wpm-text,#f3f5f8)!important;border:1px solid #8886!important;border-radius:16px!important;padding:20px!important;width:min(100%,400px)!important;max-height:85vh!important;overflow:auto!important;box-sizing:border-box!important;font:15px/1.45 system-ui,sans-serif!important}
-        #wpm-public-setup h2{font:700 22px/1.2 system-ui,sans-serif!important;color:inherit!important;margin:0 0 12px!important}
-        #wpm-public-setup label{display:block!important;margin:12px 0!important;color:inherit!important}
-        #wpm-public-setup input{display:block!important;width:100%!important;box-sizing:border-box!important;border:1px solid #8888!important;border-radius:8px!important;padding:10px!important;margin-top:5px!important;font:16px system-ui,sans-serif!important;background:var(--wpm-surface,#14181e)!important;color:inherit!important}
-        #wpm-public-setup button{font:600 14px system-ui,sans-serif!important;border:1px solid #8888!important;border-radius:8px!important;padding:10px 12px!important;margin:8px 6px 0 0!important;background:#365e9b!important;color:white!important}
-        #wpm-public-setup p{font:14px/1.45 system-ui,sans-serif!important;color:inherit!important;margin:8px 0!important}
+        const draftKey='setupDraft_v2';
+        const panel=document.getElementById('wpe-panel');if(panel)panel.hidden=true;
+        const draft=(()=>{try{return JSON.parse(sessionStorage.getItem(draftKey)||'null')||{};}catch{return {};}})();
+        const d=document.createElement('div');d.id='wpm-public-setup';
+        d.setAttribute('role','region');d.setAttribute('aria-label','Whirlpool+ Mobile setup');
+        const style=document.createElement('style');
+        style.textContent=`
+        #wpm-public-setup{position:fixed!important;top:var(--wpu-setup-top,12vh)!important;bottom:auto!important;right:8px!important;left:8px!important;z-index:2147483647!important;display:flex!important;justify-content:center!important;pointer-events:none!important}
+        #wpm-public-setup .wpu-setup-card{pointer-events:auto!important;background:var(--wpm-surface,#20252c)!important;color:var(--wpm-text,#f3f5f8)!important;border:1px solid #8888!important;box-shadow:0 4px 20px #0006!important;border-radius:12px!important;padding:12px!important;width:min(100%,400px)!important;max-height:var(--wpu-setup-height,62vh)!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;box-sizing:border-box!important;font:13px/1.35 system-ui,sans-serif!important}
+        #wpm-public-setup h2{font:700 17px/1.2 system-ui,sans-serif!important;color:inherit!important;margin:0!important}
+        #wpm-public-setup label{display:block!important;margin:7px 0!important;color:inherit!important}
+        #wpm-public-setup input{display:block!important;width:100%!important;box-sizing:border-box!important;border:1px solid #8888!important;border-radius:7px!important;padding:6px 8px!important;margin-top:3px!important;font:16px system-ui,sans-serif!important;background:var(--wpm-surface,#14181e)!important;color:inherit!important}
+        #wpm-public-setup button{font:600 12px system-ui,sans-serif!important;border:1px solid #8888!important;border-radius:7px!important;padding:6px 9px!important;background:#365e9b!important;color:white!important;margin:3px 3px 0 0!important}
+        #wpm-public-setup p{font:12px/1.35 system-ui,sans-serif!important;color:inherit!important;margin:6px 0!important}
+        #wpm-public-setup .wpu-setup-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important}
+        #wpm-public-setup .wpu-setup-head button{background:transparent!important;color:inherit!important;margin:0!important}
+        #wpm-public-setup .wpu-setup-head,#wpm-public-setup .wpu-setup-actions{flex:0 0 auto!important}
+        #wpm-public-setup .wpu-setup-actions{display:flex!important;align-items:center!important;gap:6px!important;padding:6px 0!important;border-bottom:1px solid #8885!important}
+        #wpm-public-setup .wpu-setup-actions button{min-height:32px!important;margin:0!important}
+        #wpm-public-setup .wpu-setup-body{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+        #wpm-public-setup.wpu-minimised{top:auto!important;bottom:72px!important}
+        #wpm-public-setup .wpu-setup-body[hidden],#wpm-public-setup [hidden]{display:none!important}
+        #wpm-public-setup.wpu-minimised .wpu-setup-card{width:auto!important;margin-left:auto!important;padding:6px 9px!important}
+        #wpm-public-setup.wpu-minimised h2{font-size:13px!important}
         `;
-        const form = document.createElement('form');
-        const add = (tag, text, parent = form) => {const e = document.createElement(tag); if(text) e.textContent = text; parent.append(e); return e;};
-        add('h2',edit?'Edit your profile':'Welcome to Whirlpool+ Mobile');
-        add('p','Enter your own Whirlpool username and numeric user ID. Open your Whirlpool profile: the number in /user/12345 is your ID. No password is needed.');
-        const name = add('input',null,add('label','Whirlpool username')); name.required=true; name.maxLength=100; name.autocomplete='off'; name.value=identity?.name||'';
-        const id = add('input',null,add('label','Numeric user ID')); id.required=true; id.inputMode='numeric'; id.pattern='[1-9][0-9]{0,14}'; id.autocomplete='off'; id.value=identity?.id||'';
-        add('p','Stored only in this browser by the script. Use your own account details.');
-        const status=add('p',''); status.setAttribute('role','status');
-        const save=add('button','Save and reload'); save.type='submit';
-        const cancel=add('button',edit?'Cancel':'Not now'); cancel.type='button'; cancel.addEventListener('click',()=>{d.remove();style.remove();});
-        form.addEventListener('submit',e=>{
+        const form=document.createElement('div');form.className='wpu-setup-card';
+        const add=(tag,text,parent=form)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent.append(e);return e;};
+        const head=add('div');head.className='wpu-setup-head';
+        add('h2',edit?'Edit WP+ profile':'Welcome to Whirlpool+',head);
+        const minimise=add('button','Minimise',head);minimise.type='button';
+        const actions=add('div');actions.className='wpu-setup-actions';
+        const saveButton=add('button','Save and reload',actions);saveButton.type='button';
+        const cancel=add('button',edit?'Cancel':'Not now',actions);cancel.type='button';
+        const body=add('div');body.className='wpu-setup-body';
+        add('p','Enter your public Whirlpool display name to find your user ID.',body);
+        const name=add('input',null,add('label','Whirlpool display name',body));name.type='text';name.required=true;name.maxLength=100;name.autocomplete='off';name.autocapitalize='none';name.spellcheck=false;name.setAttribute('data-lpignore','true');name.setAttribute('data-1p-ignore','true');name.setAttribute('data-bwignore','true');name.setAttribute('data-form-type','other');name.value=draft.name??(edit?identity?.name||'':'');
+        const id=add('input',null,add('label','Numeric user ID',body));id.required=true;id.inputMode='numeric';id.pattern='[1-9][0-9]{0,14}';id.autocomplete='off';id.setAttribute('data-lpignore','true');id.setAttribute('data-1p-ignore','true');id.setAttribute('data-bwignore','true');id.setAttribute('data-form-type','other');id.value=draft.id??(edit?identity?.id||'':'');
+        const status=add('p','',body);status.setAttribute('role','status');
+        const find=add('button','Find my user ID',body);find.type='button';
+        const use=add('button','Use this profile',body);use.type='button';use.hidden=true;
+        const browse=add('button','Browse to my profile',body);browse.type='button';
+        add('p','ID not found? Minimise and open your profile or Recent Activity. Details are retained as you browse.',body);
+        add('p','Not a login. Only your public display name and user ID are stored locally. Never enter your password.',body);
+        let collapsed=draft.collapsed===true;
+        const normal=v=>String(v||'').replace(/\s+/g,' ').trim().toLowerCase();
+        const profileID=u=>{try{const url=new URL(u,location.href);return url.origin===location.origin?url.pathname.match(/^\/user\/([1-9]\d{0,14})\/?$/)?.[1]||'':'';}catch{return '';}};
+        const currentID=profileID(location.href);
+        const anchors=()=>[...document.querySelectorAll('a[href]')].filter(a=>!d.contains(a)&&profileID(a.href));
+        function profileName(){
+            if(!currentID)return '';
+            const suffix=new RegExp('\\s*\\(#'+currentID+'\\)\\s*$');
+            const candidates=[...document.querySelectorAll('.breadcrumb,.breadcrumbs,#breadcrumb,#breadcrumbs,nav[aria-label="breadcrumb"],h1,h2,a,span,li,div')];
+            for(const el of candidates){
+                const t=el.textContent.trim();if(t.length>180||!suffix.test(t))continue;
+                const n=t.replace(suffix,'').split(/[»›]/).pop().trim();
+                if(n&&n.length<=100&&!/^users$/i.test(n))return n;
+            }
+            const m=document.title.match(new RegExp('^(.{1,100}?)\\s*\\(#'+currentID+'\\)(?:\\s*[-–|].*)?$'));
+            return m?.[1]?.trim()||'';
+        }
+        function remember(){try{sessionStorage.setItem(draftKey,JSON.stringify({name:name.value,id:id.value,collapsed,editing:edit}));}catch{}}
+        function setCollapsed(value){collapsed=value;body.hidden=value;actions.hidden=value;d.classList.toggle('wpu-minimised',value);minimise.textContent=value?'Resume setup':'Minimise';minimise.setAttribute('aria-expanded',String(!value));remember();}
+        const headerSelector='header,#header,#topbar,#top,.header,.topbar,#user-menu,#usermenu,#nav,#navigation';
+        const linkName=a=>String(a.textContent||'').replace(/⭐/g,'').trim();
+        function detect(manual=false){
+            const wanted=normal(name.value);if(!wanted){if(manual)status.textContent='Enter your username first, or open your own profile.';return;}
+            const matches=new Set(anchors().filter(a=>normal(linkName(a))===wanted||normal(a.getAttribute('title'))===wanted||normal(a.getAttribute('aria-label'))===wanted).map(a=>profileID(a.href)));
+            if(edit&&identity&&normal(identity.name)===wanted)matches.add(identity.id);
+            if(currentID&&normal(profileName())===wanted)matches.add(currentID);
+            if(matches.size===1){id.value=[...matches][0];status.textContent='User ID found: '+id.value+'. Check that this is your own account.';remember();}
+            else if(manual)status.textContent=matches.size?'Multiple IDs match. Open your own profile and use its ID.':'No matching profile link on this page. Browse to your profile or enter your ID manually.';
+        }
+        minimise.addEventListener('click',()=>setCollapsed(!collapsed));
+        function fitSetup(){
+            const vv=window.visualViewport;
+            const h=vv?.height||window.innerHeight||document.documentElement.clientHeight;
+            const top=vv?.offsetTop||0;
+            d.style.setProperty('--wpu-setup-top',Math.round(top+Math.max(8,Math.min(50,h*.10)))+'px');
+            d.style.setProperty('--wpu-setup-height',Math.max(100,Math.floor(h*.76))+'px');
+        }
+        function removeSetup(){window.removeEventListener('resize',fitSetup);window.visualViewport?.removeEventListener('resize',fitSetup);window.visualViewport?.removeEventListener('scroll',fitSetup);d.remove();style.remove();}
+        cancel.addEventListener('click',()=>{if(edit){try{sessionStorage.removeItem(draftKey);}catch{}removeSetup();}else setCollapsed(true);});
+        name.addEventListener('input',()=>{id.value='';status.textContent='';remember();detect();});
+        id.addEventListener('input',remember);
+        find.addEventListener('click',()=>detect(true));
+        if(currentID){
+            use.hidden=false;use.textContent='Use this profile (#'+currentID+')';
+            use.addEventListener('click',()=>{const profile=profileName();if(profile)name.value=profile;id.value=currentID;status.textContent='Profile ID selected. Confirm that this is your own profile.';remember();});
+        }
+        browse.addEventListener('click',()=>{
+            detect();
+            const knownID=id.value.trim();
+            const wanted=normal(name.value);
+            const a=anchors().find(a=>!a.closest('.reply,#wpe-panel')&&(/^(?:my profile|my recent activity|recent activity|my activity)(?:\s*\(\d+\))?$/i.test(a.textContent.trim())||(wanted&&a.closest(headerSelector)&&normal(linkName(a))===wanted)));
+            setCollapsed(true);
+            if(/^[1-9]\d{0,14}$/.test(knownID)){location.assign('/user/'+knownID);return;}
+            if(a){location.assign(a.href);return;}
+            status.textContent='Open your Whirlpool account menu and select Recent Activity, then resume setup.';
+            // The page is no longer covered by a modal or settings overlay.
+        });
+        saveButton.addEventListener('click',e=>{
             e.preventDefault();
             const value={name:name.value.trim(),id:id.value.trim()};
             if(!validIdentity(value)){status.textContent='Enter a valid username and numeric ID.';return;}
             try {localStorage.setItem(IDENTITY,JSON.stringify(value));} catch {status.textContent='Browser storage is unavailable. Nothing saved.';return;}
+            if(!identity&&!localStorage.getItem('wpEnhancedSettings_v1')){
+                try{localStorage.setItem('beta4NewSetup','1');}catch{}
+                const date=new Date().toISOString().slice(0,10),expires=new Date(Date.now()+7*86400000).toUTCString();
+                document.cookie='disablecsp='+date+'; expires='+expires+'; SameSite=None; Secure; Path=/; Partitioned;';
+            }
+            try{sessionStorage.removeItem('setupDraft_v2');}catch{}
             location.reload();
         });
-        d.append(form); (document.head||document.documentElement).append(style); document.body.append(d);
+        for(const input of [name,id])input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();saveButton.click();}});
+
+        d.append(form);(document.head||document.documentElement).append(style);document.body.append(d);
+        fitSetup();window.addEventListener('resize',fitSetup);window.visualViewport?.addEventListener('resize',fitSetup);window.visualViewport?.addEventListener('scroll',fitSetup);
+        if(!name.value){
+            const candidates=anchors().filter(a=>a.closest(headerSelector)&&!a.closest('.reply')&&linkName(a)&&linkName(a).length<=100&&!/^(?:profile|my profile|my activity|recent activity|my recent activity|users|whims|account|settings)$/i.test(linkName(a)));
+            const pairs=new Map(candidates.map(a=>[profileID(a.href),linkName(a)]));
+            if(pairs.size===1){const [candidateID,candidateName]=[...pairs][0];name.value=candidateName;id.value=candidateID;status.textContent='Possible account found. Check your username and ID before saving.';}
+        }
+        if(currentID&&collapsed)setCollapsed(false);else setCollapsed(collapsed);
+        if(!id.value)detect();
+        if(currentID&&!id.value){status.textContent='This page has user ID '+currentID+'. Tap Use this profile if it is yours.';}
+        remember();
     }
     if (!identity) {
         if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>showSetup(),{once:true});
@@ -115,6 +236,8 @@
                 (document.head || document.documentElement).append(mask);
             }
             runOriginalModules();
+            // Resume an edit after the user navigated to another Whirlpool page.
+            try{if(JSON.parse(sessionStorage.getItem('setupDraft_v2')||'null')?.editing===true){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>showSetup(true),{once:true});else showSetup(true);}}catch{}
             if (!mask) { reveal(); return; }
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', afterLayout, {once:true});
@@ -230,6 +353,8 @@ const defaults={
     quickButtons:true,
     goldBorder:true,
     ownHighlight:true,
+    ownUsername:true,
+    favouriteStar:true,
     ownColour:'#60a5fa',
     ownWidth:5,
     ownQuotes:true,
@@ -243,17 +368,17 @@ const defaults={
     images:true,
     imgur:true,
     autoImages:false,
-    disableCSP:false,
+    disableCSP:true,
     nav:true,
     compact:false,
     quoteFix:true,
-    uncensoredMode:'smart',
+    uncensoredMode:'off',
     goldColour:'#ff00ff',
     goldWidth:5,
     blocked:'',
     fav:'',
     family:'Roboto',
-    size:17,
+    size:15,
     line:1.5,
     radius:22,
     spacing:4
@@ -267,7 +392,17 @@ const modernDefaults={
     nav:true,
     floatingQuote:true,
     compactThread:true,
-    compactPosts:true
+    compactPosts:true,
+    modernToolbar:true,
+    dayBubbles:true,
+    alignedActivity:true,
+    combinedReplies:true,
+    modernProfile:true,
+    collapsibleProfile:true,
+    opBadges:true,
+    originalHomepage:true,
+    swipePages:true,
+    modernAura:true
 };
 
 const readingDefaults={
@@ -291,6 +426,8 @@ const toggles={
     quickButtons:'Quick Block and Favourite buttons',
     goldBorder:'Full favourite borders',
     ownHighlight:'Highlight my own posts',
+    ownUsername:'Match my username to my post border colour',
+    favouriteStar:'Show favourite star',
     ownQuotes:'Highlight when someone quotes me',
     quoteBadge:'Show "Quoted you" label',
     quoteOutline:'Show coloured quote outline',
@@ -299,8 +436,6 @@ const toggles={
     rounded:'Rounded posts',
     clutter:'Hide clutter',
     nav:'Floating navigation buttons',
-    compact:'Compact layout',
-    quoteFix:'Fix quote navigation',
     youtube:'Inline YouTube videos',
     images:'Inline images',
     imgur:'Imgur albums and galleries',
@@ -383,12 +518,19 @@ function validTheme(t){
 }
 
 function getSettings(){
-    return cleanSettings(read(KEY,{}));
+    const saved=read(KEY,null);
+    const isNew=localStorage.getItem('beta4NewSetup')==='1';
+    // Existing identities without a saved preference record get their legacy baseline.
+    const legacy={size:17,disableCSP:false,uncensoredMode:'smart'};
+    return cleanSettings({...(!isNew?legacy:{}),...(saved||{})});
 }
 
 function cleanOptions(input,def){
+    // Keep the legacy keys for backward-compatible backups; ignore old disabled values for core features.
+    const fixed=def===modernDefaults?new Set(['header','compactThread','compactPosts']):
+        def===readingDefaults?new Set(['resume','refreshPosition','showResumePanel','listings','categories']):new Set();
     return Object.fromEntries(
-        Object.entries(def).map(([k,v])=>[k,typeof input?.[k]==='boolean'?input[k]:v])
+        Object.entries(def).map(([k,v])=>[k,fixed.has(k)?v:typeof input?.[k]==='boolean'?input[k]:v])
     );
 }
 
@@ -411,7 +553,9 @@ try{
         // Do not inherit another edition's site-wide CSP cookie.
         write(KEY,s);
         localStorage.setItem(MIGRATION,'done');
+        localStorage.removeItem('beta4NewSetup');
     }
+    if(localStorage.getItem('beta4NewSetup')==='1'){if(write(KEY,s))localStorage.removeItem('beta4NewSetup');}
 }catch{}
 
 // ==========================================
@@ -429,7 +573,7 @@ function updateCSP(enabled){
     }
 }
 
-if(s.disableCSP)updateCSP(true);
+if(s.disableCSP){updateCSP(true);try{localStorage.setItem(CSP,'true');}catch{}}
 
 function saveSettings(settings,t){
     try{
@@ -541,10 +685,6 @@ border:1px solid #80808040;
 box-shadow:0 2px 5px #00000014;
 }`:''}
 
-${s.compact?`
-.reply{margin-bottom:4px!important}
-.replytext p{margin-top:.35em!important;margin-bottom:.35em!important}
-`:''}
 
 ${s.clutter?`
 .reply .replyuser .userstats,
@@ -688,7 +828,7 @@ border:${s.ownWidth}px solid ${s.ownColour}!important;
 }
 
 html body .reply.wpe-own :is(.replyuser,.replyuser-inner) :is(a[href$="/user/${MY_ID}"],a[href$="/user/${MY_ID}/"]){
-color:${s.ownColour}!important;font-weight:700!important;
+${s.ownUsername?'color:'+s.ownColour+'!important;font-weight:700!important;':''}
 }
 
 html body .wpe-quoted-you-badge{
@@ -1070,7 +1210,7 @@ function processUsers(){
         if(!blocked&&s.favourites&&favIds.has(id)){
             post.classList.add('wpe-favourite');
             if(!author.dataset.wpeStar){
-                author.prepend('⭐ ');
+                if(s.favouriteStar)author.prepend('⭐ ');
                 author.dataset.wpeStar='1';
             }
         }
@@ -2344,6 +2484,31 @@ padding-bottom:8px;
 #wpe-panel .wpr-content>h3{
 display:none!important;
 }
+#wpe-panel .wpe-footer{
+display:flex;
+flex-wrap:wrap;
+gap:8px;
+align-items:center;
+margin-top:10px;
+}
+#wpe-panel .wpe-footer>.wpr-category{
+flex:1 1 150px;
+min-width:0;
+margin:0;
+box-sizing:border-box;
+}
+#wpe-panel .wpe-footer>.wpr-category[open]{
+flex:1 0 100%;
+}
+#wpe-panel .wpe-footer>.wpe-footer-close{
+flex:0 0 auto;
+margin:0;
+}
+#wpe-panel .wpe-primary-action>button{
+width:100%!important;
+box-sizing:border-box;
+text-align:center;
+}
 `;
 
 // ==========================================
@@ -2652,14 +2817,16 @@ function applyReading(){
 
 const categoryNames={
     'Features':'General features',
+    'Navigation':'Navigation',
+    'Recent Activity':'Recent Activity',
+    'Posting and interactions':'Posting and interactions',
     'Uncensored Whirlpool':'Profanity display',
     'Blocked user settings':'Blocked users',
     'Favourite posts':'Favourite users',
     'My own posts':'My posts',
     'My quoted posts':'Quoted You',
     'Media settings':'Media',
-    'User management':'User lists',
-    'Appearance':'Typography and spacing',
+    'Appearance':'Appearance',
     'Backup & Restore':'Backup and restore'
 };
 
@@ -2681,13 +2848,13 @@ function categorise(box){
     }
 
     for(const h of [...box.children]){
-        if(h.matches('#wpm-settings,#wpr-options,#wph-settings,#wpd-settings')){
-            wrapSection(box,h,[h],({'wpm-settings':'Modern interface','wpr-options':'Reading and layout','wph-settings':'Personal dashboard','wpd-settings':'Draft saving'})[h.id]);
+        if(h.matches('#wpm-settings,#wph-settings')){
+            wrapSection(box,h,[h],({'wpm-settings':'Modern interface','wph-settings':'Personal dashboard'})[h.id]);
         }else if(h.matches('h3')&&categoryNames[h.textContent.trim()]){
             const nodes=[h];
             let n=h.nextElementSibling;
 
-            while(n&&!n.matches('h2,h3,.wpr-category,#wpm-settings,#wpr-options,#wph-settings,#wpd-settings')){
+            while(n&&!n.matches('h2,h3,.wpr-category,#wpm-settings,#wph-settings,.wpe-footer')){
                 if(n.classList.contains('wpe-actions')&&h.textContent.trim()!=='Backup & Restore')break;
                 if(n.matches('button')&&/close settings/i.test(n.textContent))break;
 
@@ -2726,11 +2893,8 @@ function modernSettings(){
         cards:'Modern rounded post cards',
         avatars:'User initials / avatars',
         tools:'Save and Share buttons',
-        header:'Thread title bar',
         nav:'Compact bottom navigation',
-        floatingQuote:'Floating Quote button',
-        compactThread:'Compact thread actions (Pin / Saved / Watch / Reply)',
-        compactPosts:'Small Save and Share links beside native post actions'
+        floatingQuote:'Floating Quote button'
     };
 
     for(const [k,label] of Object.entries(labels)){
@@ -2754,34 +2918,12 @@ function modernSettings(){
     return section;
 }
 
-function readingSettings(){
-    const section=make('section');
-    section.id='wpr-options';
-    section.append(make('h3','Reading and layout'));
-
-    for(const [k,label] of Object.entries({
-        resume:'Remember reading position',
-        refreshPosition:'Keep position when refreshing threads',
-        showResumePanel:'Show resume panel inside threads',
-        listings:'Modern thread listings',
-        categories:'Categorise WP+ settings'
-    })){
-        extraToggle(section,k,label,reading,READING,applyReading);
-    }
-
-    section.append(
-        make('small','Changes save immediately. Reading positions are stored locally.'),
-        button('Clear reading history',()=>{
-            if(confirm('Clear all WP+ reading positions?')){
-                suspendReading();
-                write(HISTORY,{});
-                previous=null;
-                if(resumeBar)resumeBar.hidden=true;
-            }
-        })
-    );
-
-    return section;
+function clearReadingHistory(){
+    if(!confirm('Clear all WP+ reading positions?'))return;
+    suspendReading();
+    if(!write(HISTORY,{})){alert('Unable to clear reading history.');return;}
+    previous=null;
+    if(resumeBar)resumeBar.hidden=true;
 }
 
 // ==========================================
@@ -2832,7 +2974,6 @@ function isHome(){return /^\/(?:forum\/?)?$/.test(location.pathname)&&!location.
 function originalHome(){closeDashboard();if(isHome())return;try{sessionStorage.setItem(BYPASS,'1');}catch{}location.assign('/');}
 function dashboardHome(){if(dashboardEnabled)renderDashboard();else location.assign('/');}
 function dashboardResume(){
-    if(!reading.resume){alert('Enable Remember reading position in WP+ settings first.');return;}
     const data=read(HISTORY,{});const list=Object.entries(data||{}).filter(([k,v])=>v&&threadLink(v.url)?.id===k&&[v.time,v.y,v.offset].every(Number.isFinite)).sort((a,b)=>b[1].time-a[1].time);
     if(!list.length){alert('No reading position saved yet. Read and scroll through a thread first.');return;}
     const [id,pos]=list[0],u=new URL(pos.url);u.hash='';closeDashboard();cancelScroll();
@@ -2930,11 +3071,8 @@ html body .reply .wpm-toolbar.wpm-inline svg{display:none!important}html body .r
 `;
 
 const DRAFT_ENABLED='wpAutoDraftEnabled_v1';
-let setDraftEnabled=value=>write(DRAFT_ENABLED,value);
-function draftSettings(){const section=make('section');section.id='wpd-settings';section.append(make('h3','Automatic draft saving'));const row=make('label'),c=make('input');c.type='checkbox';c.id='wpd-enable';c.checked=read(DRAFT_ENABLED,true)!==false;c.addEventListener('change',()=>setDraftEnabled(c.checked));row.append(c,make('span','Automatically save drafts'));section.append(row,make('small','Tap ✓ Draft saved for recovery options. Draft text remains on this device and is not included in backups.'));return section;}
 function initDraft(){
     const PREFIX = 'wpDraftBackup_v1:';
-    const ENABLED = DRAFT_ENABLED;
 
     const url = new URL(location.href);
     const action = url.searchParams.get('action');
@@ -2970,15 +3108,13 @@ function initDraft(){
     let copyButton = null;
     let discardButton = null;
     let replaceButton = null;
-    let pauseButton = null;
 
     let lastValue = '';
     let locked = false;
     let timer = 0;
     let monitor = 0;
 
-    let enabled = read(ENABLED,true)!==false;
-    setDraftEnabled = value=>{if(enabled&&!value)saveDraft();enabled=value;write(ENABLED,enabled);if(enabled)saveDraft();updateStatus();};
+    // Draft recovery remains active regardless of older saved enable/disable preferences.
 
     // ======================================
     // LOCAL DRAFT STORAGE
@@ -3046,12 +3182,10 @@ function initDraft(){
         const draft=readDraft();
         restoreButton.hidden=!draft;copyButton.hidden=!draft;discardButton.hidden=!draft;
         restoreButton.disabled=!!editor.value.trim();
-        replaceButton.hidden=!locked||!editor.value.trim()||!enabled;
-        pauseButton.textContent=enabled?'Pause auto-save':'Resume auto-save';
-        status.textContent=!enabled?'Draft auto-save paused':locked&&draft?'↩ Previous draft available':draft?'✓ Draft saved':'';
-        status.classList.toggle('wpd-ok',enabled&&!locked&&!!draft);
+        replaceButton.hidden=!locked||!editor.value.trim();
+        status.textContent=locked&&draft?'↩ Previous draft available':draft?'✓ Draft saved':'';
+        status.classList.toggle('wpd-ok',!locked&&!!draft);
         toolbar.classList.toggle('wpd-idle',!status.textContent);
-        const toggle=$('#wpd-enable');if(toggle)toggle.checked=enabled;
     }
 
     // ======================================
@@ -3065,7 +3199,6 @@ function initDraft(){
         const text = editor.value;
 
         if (
-            !enabled ||
             locked ||
             text === lastValue
         ) {
@@ -3200,7 +3333,7 @@ function initDraft(){
 
     function replaceDraft() {
 
-        if (!enabled || !editor.value.trim()) return;
+        if (!editor.value.trim()) return;
 
         if (!confirm(
             'Replace the previous saved draft with your current reply?'
@@ -3261,18 +3394,12 @@ function initDraft(){
             replaceDraft
         );
 
-        pauseButton = makeButton(
-            'Pause auto-save',
-            () => setDraftEnabled(!enabled)
-        );
-
         toolbar.append(
             status,
             restoreButton,
             copyButton,
             discardButton,
-            replaceButton,
-            pauseButton
+            replaceButton
         );
 
         editor.after(toolbar);
@@ -3415,7 +3542,6 @@ function initDraft(){
 
         if (
             !draft &&
-            enabled &&
             editor.value.trim()
         ) {
             if(!writeDraft(editor.value))return;
@@ -3453,7 +3579,11 @@ function initDraft(){
 }
 const attachDraft=initDraft();
 
+const FOOTER_PREF='wp-plus-post-footer-options-v1';
+const FOOTER_DEFAULTS={modern:true,reply:true,herring:true,save:true,share:true,quote:true,divider:true,compactDate:true};
+function cleanFooter(v){return Object.fromEntries(Object.keys(FOOTER_DEFAULTS).map(k=>[k,v?.[k]!==false]));}
 const extraDefaults={
+    [FOOTER_PREF]:FOOTER_DEFAULTS,
     [MODERN]:modernDefaults,
     [READING]:readingDefaults,
     [SAVED]:[],
@@ -3464,7 +3594,12 @@ const extraDefaults={
 };
 
 function exportExtras(){
-    return Object.fromEntries(Object.keys(extraDefaults).map(k=>[k,read(k,extraDefaults[k])]));
+    return Object.fromEntries(Object.keys(extraDefaults).map(k=>{
+        let value=k===FOOTER_PREF?cleanFooter(read(k,{},window.localStorage)):read(k,extraDefaults[k]);
+        if(k===MODERN||k===READING)value=cleanOptions(value,extraDefaults[k]);
+        if(k===DRAFT_ENABLED)value=true;
+        return [k,value];
+    }));
 }
 
 function validateExtras(data){
@@ -3472,7 +3607,7 @@ function validateExtras(data){
 
     if(!data||typeof data!=='object'||Array.isArray(data))return false;
 
-    for(const key of [MODERN,READING]){
+    for(const key of [MODERN,READING,FOOTER_PREF]){
         if(key in data){
             const v=data[key];
 
@@ -3520,8 +3655,10 @@ function importExtras(data){
         if(!(k in data))continue;
 
         let v=data[k];
+        if(k===FOOTER_PREF){window.localStorage.setItem(k,JSON.stringify(cleanFooter(v)));continue;}
 
         if(k===MODERN||k===READING)v=cleanOptions(v,extraDefaults[k]);
+        if(k===DRAFT_ENABLED)v=true;
 
         if(k===HISTORY){
             v=Object.fromEntries(Object.entries(v).sort((a,b)=>b[1].time-a[1].time).slice(0,120));
@@ -3536,7 +3673,7 @@ function importExtras(data){
 // ==========================================
 
 // SOFTWARE UPDATES — live GitHub releases only.
-const WP_UPDATE_VERSION='1.0.1-beta.1';
+const WP_UPDATE_VERSION='1.0.2-beta.1';
 const WP_UPDATE_INSTALL='https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/main/Whirlpool-Mobile-Public-Beta.user.js';
 const WP_UPDATE_RELEASE='https://github.com/Reecethegeese/Whirlpool-Mobile/releases/latest';
 const WP_UPDATE_API='https://api.github.com/repos/Reecethegeese/Whirlpool-Mobile/releases?per_page=20';
@@ -3612,7 +3749,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Public Beta 3.1'));
+    section.append(make('h3','Software updates'),make('small','Installed: Public Beta 4 — v1.0.2-beta.1'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -3646,6 +3783,123 @@ function wpUpdateSettings(){
     return section;
 }
 
+// Integrated experimental modules, initialized only after the preview settings panel exists.
+// The original standalone guard names prevent duplicate listeners if an add-on is still enabled.
+function startIntegratedSwipe(){
+(function () {
+    'use strict';
+    if (window.__wpSettingsSwipeDismiss) return;
+    window.__wpSettingsSwipeDismiss = true;
+
+    const style = document.createElement('style');
+    style.textContent = `
+        #wpe-panel .wpe-box { overscroll-behavior-y: contain; }
+        #wpe-panel .wpe-box > .wp-swipe-handle {
+            display:flex!important; align-items:center!important;
+            justify-content:center!important; width:100%!important;
+            height:22px!important; padding:0!important;
+            margin:-7px 0 6px!important; border:0!important;
+            background:transparent!important; box-shadow:none!important;
+            touch-action:none!important; cursor:pointer;
+        }
+        #wpe-panel .wp-swipe-handle::before {
+            content:''; display:block; width:38px; height:4px;
+            border-radius:5px; background:currentColor; opacity:.5;
+        }
+        #wpe-panel .wpe-box.wp-swipe-drag {
+            transform:translateY(var(--wp-swipe-distance,0px))!important;
+            transition:none!important;
+        }
+    `;
+    (document.head || document.documentElement).append(style);
+
+    function panel() {
+        return document.getElementById('wpe-panel');
+    }
+    function mount() {
+        const p = panel();
+        const box = p?.querySelector('.wpe-box');
+        if (!box || box.querySelector('.wp-swipe-handle')) return;
+        const handle = document.createElement('button');
+        handle.type = 'button';
+        handle.className = 'wp-swipe-handle';
+        handle.setAttribute('aria-label','Swipe down or tap to close settings');
+        handle.addEventListener('click', () => { p.hidden = true; });
+        box.prepend(handle);
+    }
+
+    let gesture = null;
+    function reset(close = false) {
+        const g = gesture;
+        gesture = null;
+        if (!g) return;
+        g.box.classList.remove('wp-swipe-drag');
+        g.box.style.removeProperty('--wp-swipe-distance');
+        if (close) g.panel.hidden = true;
+    }
+
+    document.addEventListener('touchstart', e => {
+        reset();
+        if (e.touches.length !== 1) return;
+        const p = panel();
+        const box = p?.querySelector('.wpe-box');
+        const target = e.target instanceof Element ? e.target : null;
+        if (!p || p.hidden || !box || !target || !box.contains(target)) return;
+        const handle = !!target.closest('.wp-swipe-handle');
+        if (!handle && (
+            box.scrollTop > 2 ||
+            target.closest('button,a,input,textarea,select,label,summary,[contenteditable], [role="button"]')
+        )) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed) return;
+        const t = e.touches[0];
+        gesture = { panel:p, box, id:t.identifier, x:t.clientX, y:t.clientY, dragging:false, distance:0 };
+    }, {capture:true, passive:true});
+
+    document.addEventListener('touchmove', e => {
+        const g = gesture;
+        if (!g) return;
+        if (g.panel.hidden || e.touches.length !== 1 || g.box.scrollTop > 2) {
+            reset(); return;
+        }
+        const t = Array.from(e.touches).find(t => t.identifier === g.id);
+        if (!t) { reset(); return; }
+        const dx = t.clientX - g.x;
+        const dy = t.clientY - g.y;
+        if (!g.dragging) {
+            if (dy < -8 || Math.abs(dx) > Math.max(12,dy)) { reset(); return; }
+            if (dy < 8) return;
+            if (!e.cancelable) { reset(); return; }
+            g.dragging = true;
+            g.box.classList.add('wp-swipe-drag');
+        }
+        if (!e.cancelable) { reset(); return; }
+        e.preventDefault();
+        g.distance = Math.max(0,dy);
+        g.box.style.setProperty('--wp-swipe-distance',Math.min(g.distance*.8,220)+'px');
+    }, {capture:true, passive:false});
+
+    document.addEventListener('touchend', e => {
+        const g = gesture;
+        if (!g) return;
+        if (!Array.from(e.changedTouches).some(t => t.identifier === g.id)) return;
+        if (g.dragging && e.cancelable) e.preventDefault();
+        reset(g.dragging && g.distance >= 90);
+    }, {capture:true, passive:false});
+    document.addEventListener('touchcancel', () => reset(), {capture:true, passive:true});
+    window.addEventListener('pagehide', () => reset());
+    mount();
+    if (document.body) {
+        new MutationObserver(mount).observe(document.body,{childList:true});
+    } else {
+        document.addEventListener('DOMContentLoaded', () => {
+            mount();
+            new MutationObserver(mount).observe(document.body,{childList:true});
+        }, {once:true});
+    }
+})();
+}
+
 function menu(){
     if($('#wpe-controls'))return;
 
@@ -3657,7 +3911,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','Whirlpool+ Mobile — Public Beta 3.1'),wpUpdateSettings());
+    box.append(make('h2','Whirlpool+ Mobile — Public Beta 4'),wpUpdateSettings());
 
     const fields={};
 
@@ -3717,7 +3971,8 @@ function menu(){
         return input;
     }
 
-    // Theme selector
+    // Appearance
+    heading('Appearance');
 
     const themeSelect=field('theme','Forum theme','select',
         Object.entries(themes).map(([k,v])=>[k,v[0]])
@@ -3736,13 +3991,34 @@ function menu(){
 
     note('Themes apply instantly and save automatically.');
 
-    box.append(modernSettings(),readingSettings(),dashboardSettings(),draftSettings());
-
-    // General features
-
-    heading('Features');
-
-    ['quickButtons','emoji','font','rounded','clutter','nav','compact','quoteFix'].forEach(toggle);
+    const modernOption=(key,label,live=false)=>extraToggle(box,key,label,modern,MODERN,k=>{
+        if(live){applyModern();if(k==='floatingQuote'){clearQuotePosition();scheduleQuote();}schedule();}
+    });
+    modernOption('cards','Modern rounded post cards',true);
+    modernOption('avatars','User initials / avatars',true);
+    ['emoji','font','rounded','clutter'].forEach(toggle);
+    field('family','Font style','select',fonts.map(n=>[n,n]));
+    field('size','Font size (px)','number');
+    field('line','Line spacing','number');
+    field('radius','Corner radius (px)','number');
+    field('spacing','Post spacing (px)','number');
+    heading('Recent Activity');
+    for(const [key,label] of [['modernProfile','Modern profile and Recent Activity styling'],['collapsibleProfile','Collapsible profile information'],['dayBubbles','Day range bubbles'],['combinedReplies','Combined reply counts'],['alignedActivity','Aligned headings and left-hand thread pins'],['opBadges','Thread starter OP badges']])modernOption(key,label);
+    note('Layout changes apply after Save and reload. OP badges require aligned headings; collapsible profiles require modern profile styling.');
+    heading('Navigation');
+    modernOption('modernToolbar','Modern thread toolbar');
+    modernOption('nav','Compact bottom navigation',true);
+    toggle('nav');
+    modernOption('swipePages','Swipe between thread pages');
+    modernOption('originalHomepage','Whirlpool logo opens original homepage');
+    box.append(dashboardSettings());
+    heading('Posting and interactions');
+    toggle('quickButtons');
+    modernOption('modernAura','Modern Aura thumbs');
+    modernOption('floatingQuote','Floating Quote button',true);
+    modernOption('tools','Enable Save and Share tools',true);
+    box.append(modernButton('save','Open saved posts',showSaved));
+    note('Draft saving and scroll-position fixes are always enabled. Layout changes apply after Save and reload.');
 
     // Uncensored Whirlpool
 
@@ -3778,6 +4054,8 @@ function menu(){
     note('Collapsed mode keeps usernames and Unblock buttons visible. Temporary reveals affect only that comment and are forgotten after reloading.');
 
     note('Quotes from blocked users remain visible in your own comments.');
+    field('blocked','Blocked users','textarea');
+    note('One user per line: numeric ID, exact username.');
 
     // Favourites
 
@@ -3785,9 +4063,12 @@ function menu(){
 
     toggle('favourites');
     toggle('goldBorder');
+    toggle('favouriteStar');
 
     field('goldWidth','Favourite border thickness (px)','number');
     field('goldColour','Favourite border colour','color');
+    field('fav','Favourite users','textarea');
+    note('One user per line: numeric ID, exact username.');
 
     // Own posts
 
@@ -3795,9 +4076,10 @@ function menu(){
 
     note(identity.name+' — User #'+identity.id);
     box.append(button('Change profile details',()=>showSetup(true)));
-    note('Public beta: settings are separate from other WP+ editions.');
+    note('Your identity and preferences are stored in this browser.');
 
     toggle('ownHighlight');
+    toggle('ownUsername');
     field('ownWidth','My post border thickness (px)','number');
     field('ownColour','My post border colour','color');
 
@@ -3817,33 +4099,8 @@ function menu(){
 
     ['youtube','images','imgur','autoImages','disableCSP'].forEach(toggle);
 
-    fields.disableCSP.addEventListener('change',()=>{
-        if(fields.disableCSP.checked&&!s.disableCSP&&
-            !confirm('Disable Whirlpool CSP? This reduces website security to allow external media.')){
-            fields.disableCSP.checked=false;
-        }
-    });
+    note('Allows external media to load.');
 
-    note('Disabling CSP reduces website security. Save and reload to apply. Automatic images contact external image hosts without asking.');
-
-    // User lists
-
-    heading('User management');
-
-    note('One user per line: numeric ID, exact username.');
-
-    field('blocked','Blocked users','textarea');
-    field('fav','Favourite users','textarea');
-
-    // Appearance
-
-    heading('Appearance');
-
-    field('family','Font style','select',fonts.map(n=>[n,n]));
-    field('size','Font size (px)','number');
-    field('line','Line spacing','number');
-    field('radius','Corner radius (px)','number');
-    field('spacing','Post spacing (px)','number');
 
     function readFields(){
         const next={};
@@ -3871,22 +4128,12 @@ function menu(){
         return cleanSettings(next);
     }
 
-    const actions=make('div',null,'wpe-actions');
+    const actions=make('div',null,'wpe-actions wpe-primary-action');
 
     actions.append(
-        button('Save & reload',()=>{
+        button('Save and reload current settings',()=>{
             const next=readFields();
             if(next&&saveSettings(next,theme))location.reload();
-        }),
-
-        button('Close',()=>{
-            panel.hidden=true;
-        }),
-
-        button('Restore defaults',()=>{
-            if(!confirm('Reset main-suite settings and user lists? Saved posts, reading history and interface settings will remain.'))return;
-
-            if(saveSettings(defaults,'original'))location.reload();
         })
     );
 
@@ -3895,6 +4142,7 @@ function menu(){
     // Universal backup
 
     heading('Backup & Restore');
+    const backupHeading=box.lastElementChild;
 
     note('Back up WP+ preferences, pinned discussions, saved post links and reading positions. Older backups remain compatible. Private draft text stays local and is not exported.');
 
@@ -3978,7 +4226,7 @@ function menu(){
             return;
         }
 
-        const restored=cleanSettings(data.settings);
+        const restored=cleanSettings({...{size:17,disableCSP:false,uncensoredMode:'smart'},...data.settings});
 
         if(data.version===2){
             restored.radius=22;
@@ -4059,13 +4307,22 @@ function menu(){
     box.append(fileInput);
     box.insertBefore(backupActions,backup);
 
-    note('Backups include preferences, pins, saved post links and reading history, not draft text or the userscript code. Both download formats contain the same JSON backup data. To restore pasted text, paste it into the box, select Restore from pasted text and tap Restore backup.');
+    note('Backups include preferences, post footer choices, pins, saved post links and reading history, not draft text or the userscript code. Both download formats contain the same JSON backup data. To restore pasted text, paste it into the box, select Restore from pasted text and tap Restore backup.');
 
-    note('Finish any reply drafts before saving, blocking, unblocking or importing settings.');
+    const maintenance=make('div',null,'wpe-actions');
+    maintenance.append(
+        button('Clear reading history',clearReadingHistory),
+        button('Restore defaults',()=>{
+            if(!confirm('Reset main-suite settings and user lists? Saved posts, reading history and interface settings will remain.'))return;
+            if(saveSettings(defaults,'original'))location.reload();
+        })
+    );
+    box.append(maintenance);
+    note('Reading history and drafts are stored locally. Finish any reply drafts before saving, blocking, unblocking or importing settings.');
 
-    box.append(button('Close settings',()=>{
-        panel.hidden=true;
-    }));
+    const closeSettings=button('Close settings',()=>{panel.hidden=true;});
+    closeSettings.classList.add('wpe-footer-close');
+    box.append(closeSettings);
 
     panel.append(box);
 
@@ -4092,6 +4349,13 @@ function menu(){
     wpUpdateDot();
 
     categorise(box);
+    const backupSection=backupHeading.closest('details');
+    if(backupSection){
+        const footer=make('div',null,'wpe-footer');
+        box.insertBefore(footer,backupSection);
+        footer.append(closeSettings,backupSection);
+    }
+    startIntegratedSwipe();
 }
 
 // ==========================================
@@ -4328,7 +4592,7 @@ if(document.readyState==='loading'){
 (function () {
     'use strict';
 
-    if (window.__wpModernAura) return;
+    if (!wpLayoutEnabled('modernAura')||window.__wpModernAura) return;
     window.__wpModernAura = true;
 
     const $ = (s, e = document) =>
@@ -5046,7 +5310,7 @@ if(document.readyState==='loading'){
 })();
 
 // ===== Swipe Navigation 1.2 =====
-if (location.pathname.startsWith('/thread/')) {
+if (wpLayoutEnabled('swipePages')&&location.pathname.startsWith('/thread/')) {
 (function () {
     'use strict';
 
@@ -5739,8 +6003,14 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
             if (/^\d+$/.test(e.textContent.trim())) return Number(e.textContent.trim());
         }
         const candidates = new Set();
-        for (const e of $$('span,strong,b,li,em', group)) {
+        for (const e of $$('span,strong,b,li,em,div', group)) {
             if (!e.closest('a') && !e.querySelector('a') && /^[1-9]\d*$/.test(e.textContent.trim())) candidates.add(Number(e.textContent.trim()));
+        }
+        // Some native pagination variants use a bare text node for the current page.
+        const walker = document.createTreeWalker(group, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const n=walker.currentNode, t=n.nodeValue.trim();
+            if (!n.parentElement?.closest('a,button') && /^[1-9]\d*$/.test(t)) candidates.add(Number(t));
         }
         return candidates.size === 1 ? [...candidates][0] : null;
     }
@@ -5792,24 +6062,28 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
         for (const a of $$('a', group)) a.tabIndex = -1;
     }
     function start() {
-        const replies = document.getElementById('replies');
-        if (!replies) return;
-        const topSelector = 'ul#head_pagination.pagination,ul#top_pagination.pagination,.headbar ul.pagination';
-        const bottomSelector = 'ul#foot_pagination.pagination,.footbar ul.pagination';
+        if (document.querySelector('.wpp-pagination')) return true;
+        const first = document.querySelector('.reply');
+        if (!first) return false;
+        const topSelector = '#head_pagination,#top_pagination,.headbar ul.pagination,.headbar .pagination';
+        const bottomSelector = '#foot_pagination,.footbar .pagination';
         const nativeGroup = group => !group.closest('.reply,.replytext,form,.wpp-native,#wph-dashboard');
-        const topGroups = $$(topSelector, replies).filter(nativeGroup);
-        const bottomGroups = $$('#foot_pagination,.footbar .pagination').filter(nativeGroup);
-        const groups = [...new Set([...topGroups, ...bottomGroups])];
-        const top = topGroups.find(group => !group.matches(bottomSelector));
-        if (!top || top.parentElement?.matches('ul,ol,table,tbody,thead,tr')) return;
+        // The header can sit outside #replies, depending on thread layout.
+        const topGroups = $$(topSelector).filter(group => nativeGroup(group) &&
+            !group.matches(bottomSelector) && !group.closest('.footbar') &&
+            !!(group.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+            !group.parentElement?.matches('ul,ol,table,tbody,thead,tr'));
+        const bottomGroups = $$(bottomSelector).filter(nativeGroup);
+        const top = topGroups.find(group => group.matches('#head_pagination,#top_pagination')) || topGroups[0];
+        if (!top) return false;
+        const groups = [...new Set([top,...topGroups,...bottomGroups])];
 
         const p = url.searchParams.get('p');
         const current = (/^[1-9]\d*$/.test(p || '') ? Number(p) : null) ?? markedPage(top) ??
             groups.filter(group => group !== top).map(markedPage).find(page => page !== null) ??
             (!url.search && !url.hash ? 1 : null);
-        if (!Number.isSafeInteger(current) || current < 1) return;
+        if (!Number.isSafeInteger(current) || current < 1) return false;
 
-        // The footer can have newer page links than the header.
         const links = new Map();
         let last = current;
         for (const group of groups) {
@@ -5820,17 +6094,20 @@ html body #wpp-slider-dialog button:disabled {opacity:.3!important;}
                 last = Math.max(last, page);
             }
         }
-        if (!links.size || last <= 1) return;
-        (document.head || document.documentElement).append(style);
+        if (!links.size || last <= 1) return false;
+        if (!style.isConnected) (document.head || document.documentElement).append(style);
         modernise(top, current, last, links);
+        return true;
     }
-    // One pass, after synchronous page-start scripts have run.
-    // No timers, observers, load retries or scroll calls.
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(start), {once:true});
-    } else {
+    // Bounded retries for late-loading native header markup; never scroll or fetch.
+    function startWithRetries() {
         requestAnimationFrame(start);
+        for (const delay of [100,350,800,1500,2500]) setTimeout(start,delay);
     }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded',startWithRetries,{once:true});
+    } else startWithRetries();
+    window.addEventListener('pageshow',start);
 })();
 }
 
@@ -6431,4 +6708,1665 @@ html body #wpg-dialog button:focus-visible,html body button.wpg-trigger:focus-vi
     } else {
         startQuoteStripFix();
     }
+})();
+} catch (error) {
+ console.error("WP+ Consolidated: Settings-Cleanup",error);
+}
+
+
+// ===== Bundled: Original-Homepage v1.2 =====
+if(wpLayoutEnabled('originalHomepage')) try {
+(function(){
+    'use strict';
+    if(window.__wpOriginalHomepageV12)return;
+    window.__wpOriginalHomepageV12=true;
+    const bypass='wpmPublic_v1:wpDashboardOriginal_v1';
+    const indexPath=p=>/^\/(?:forum\/?)?$/.test(p);
+    const nativeIndex=indexPath(location.pathname)&&
+        (!location.search||new URLSearchParams(location.search).has('wp-original'));
+    let native=nativeIndex;
+    let observer=null;
+    let style=null;
+    function root(){return document.documentElement;}
+    function suppress(){
+        if(!native||!root())return;
+        if(!style){
+            style=document.createElement('style');
+            style.id='wpor-native-index';
+            style.textContent='html #wph-dashboard{display:none!important}';
+            (document.head||root()).append(style);
+        }
+        const d=document.getElementById('wph-dashboard');
+        if(d&&!d.hidden)d.hidden=true;
+        if(root().classList.contains('wph-open'))root().classList.remove('wph-open');
+    }
+    function allowDashboard(){
+        native=false;
+        observer?.disconnect();
+        style?.remove();style=null;
+    }
+    if(nativeIndex){
+        // Set the exact startup bypass consumed by the public beta.
+        try{sessionStorage.setItem(bypass,'1');}catch{}
+        observer=new MutationObserver(suppress);
+        observer.observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+        suppress();
+    }
+    function isBrand(t){
+        const a=t?.closest?.('a[href]');
+        if(!a||a.closest('.reply,#wph-dashboard,#wpm-nav,#wpe-panel,#wpe-controls,.wpnd-menu,.wpnd-root'))return false;
+        const labels=[a.textContent,a.getAttribute('aria-label'),a.getAttribute('title'),a.querySelector('img')?.alt]
+            .map(x=>(x||'').replace(/\s+/g,' ').trim());
+        const r=a.getBoundingClientRect();
+        const inHeader=!!a.closest('header,#header,#topbar,#top,.header,.topbar');
+        if(!inHeader&&r.top+window.scrollY>120)return false;
+        if(r.width<=0||r.height<=0)return false;
+        try{
+            const u=new URL(a.href,location.href);
+            if(!['forums.whirlpool.net.au','whirlpool.net.au','www.whirlpool.net.au'].includes(u.hostname)||!indexPath(u.pathname)||u.hash)return false;
+            return labels.some(t=>/^whirlpool(?:\s+(?:home|forums?))?$/i.test(t))||
+                (inHeader&&/logo|brand/i.test(a.id+' '+a.className));
+        }catch{return false;}
+    }
+    // Capture on window, before native or WP+ element click handlers.
+    window.addEventListener('click',e=>{
+        const t=e.target;
+        if(t?.closest?.('#wpm-nav,#wph-settings,#wpe-panel,#wpe-controls')){
+            // Explicit WP+ actions are allowed to open the dashboard.
+            if(native)allowDashboard();
+            return;
+        }
+        if(!isBrand(t)||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+        e.preventDefault();e.stopImmediatePropagation();
+        if(nativeIndex){
+            const d=document.getElementById('wph-dashboard');if(d)d.hidden=true;
+            root()?.classList.remove('wph-open');
+            return;
+        }
+        try{sessionStorage.setItem(bypass,'1');}catch{}
+        // isHome() in the public beta explicitly excludes URLs with a query.
+        location.assign('https://forums.whirlpool.net.au/?wp-original=1');
+    },true);
+})();
+} catch (error) {
+ console.error("WP+ Consolidated: Original-Homepage",error);
+}
+
+function startCompanions(){
+ // Match each original script's page scope and document-end timing.
+ // The original modules retain their own page checks and internal state guards.
+ if(!window.__wpUnified)return;
+
+// ===== Bundled: Post-Footer v2.0 =====
+try {
+(function preview(){
+'use strict';
+if(window.__wpfPostFooterPreview)return;
+window.__wpfPostFooterPreview=true;
+const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>Array.from(r.querySelectorAll(q));
+const SETTINGS_KEY='wp-plus-post-footer-options-v1';
+const ACTION_OPTIONS=[['reply','Reply'],['herring','Herring'],['save','Save'],['share','Share'],['quote','Quote']];
+const OPTIONS=[['modern','Modern post footer'],...ACTION_OPTIONS,['divider','Footer divider'],['compactDate','Compact timestamps']];
+function normaliseOptions(value){
+ const out={};
+ for(const [kind] of OPTIONS)out[kind]=value?.[kind]!==false;
+ return out;
+}
+function loadOptions(){
+ try{return normaliseOptions(JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'));}catch{return normaliseOptions(null);}
+}
+let options=loadOptions();
+function applyOptions(){
+ const root=document.documentElement;
+ for(const [kind] of OPTIONS){
+  const attribute='data-wpf-hide-'+kind;
+  if(root.hasAttribute(attribute)===options[kind])root.toggleAttribute(attribute,!options[kind]);
+ }
+ for(const input of $$('#wpf-settings input[data-wpf-option]'))input.checked=options[input.dataset.wpfOption];
+}
+function ensureSettings(){
+ const box=$('#wpe-panel .wpe-box');
+ if(!box||$('#wpf-settings',box))return;
+ const section=document.createElement('section');section.id='wpf-settings';
+ const details=document.createElement('details');details.className='wpr-category';
+ const summary=document.createElement('summary');summary.textContent='Post Footer';
+ const content=document.createElement('div');content.className='wpr-content';
+ const note=document.createElement('small');note.textContent='Choose the modern footer and its actions. Turning it off restores original controls. Changes save on this device.';
+ for(const [kind,title] of OPTIONS){
+  const row=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span');
+  input.type='checkbox';input.dataset.wpfOption=kind;input.checked=options[kind];span.textContent=title;
+  input.addEventListener('change',()=>{
+   options[kind]=input.checked;
+   try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(options));note.textContent='Choose which actions appear below posts. Changes apply instantly and save on this device.';}
+   catch{note.textContent='Changed for this page, but browser storage could not save your preference.';}
+   applyOptions();schedule();
+  });
+  row.append(input,span);content.append(row);
+ }
+ content.append(note);details.append(summary,content);section.append(details);
+ const general=[...box.children].find(e=>e.matches('.wpr-category')&&e.querySelector('summary')?.textContent.trim()==='Recent Activity');
+ const anchor=general||[...box.children].find(e=>e.matches('h3')&&e.textContent.trim()==='Recent Activity')||box.querySelector(':scope > .wpr-category,:scope > #wpm-settings,:scope > .wpe-footer');
+ if(anchor)box.insertBefore(section,anchor);else box.append(section);
+}
+const label=e=>(e.textContent||'').trim().replace(/\s+/g,' ').toLowerCase();
+const paths={reply:'M9 10H4l5-5 M4 10l5 5 M4 10h9a6 6 0 0 1 6 6v3',herring:'M5 21V4 M5 5c5-5 9 4 14 0v10c-5 4-9-4-14 0',save:'M6 3h12v18l-6-4-6 4z',share:'M12 15V3 M7 8l5-5 5 5 M5 12v9h14v-9',quote:'M4 5h16v12H9l-5 4z M9 9h2v3H9z M15 9h2v3h-2z',edit:'M4 20l4-1L20 7l-3-3L5 16z M14 7l3 3'};
+const style=document.createElement('style');
+style.textContent=`
+html body .reply > .wpf-new-row{display:none!important}
+/* Native posts reserve space for their original footer. The replacement is in normal flow. */
+html.wpm-tools body .reply.wpf-new-ready:not(.wpe-collapsed):not(.wpe-block-hidden){
+ padding-bottom:0!important;min-height:0!important;height:auto!important;
+}
+html.wpm-tools body .reply.wpf-new-ready:not(.wpe-collapsed):not(.wpe-block-hidden) > .wpf-new-row{
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;
+ gap:2px 4px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+ float:none!important;clear:both!important;grid-column:1/-1!important;flex:0 0 auto!important;
+ align-self:stretch!important;height:auto!important;min-height:0!important;max-height:none!important;
+ margin:5px 0 0!important;padding:2px 9px 5px!important;background:transparent!important;
+ position:relative!important;
+}
+html.wpm-tools body .reply.wpf-new-ready:not(.wpe-collapsed):not(.wpe-block-hidden) > .wpf-new-row::before{
+ content:'';position:absolute;top:0;left:10px;right:10px;height:1px;background:rgba(128,128,128,.22);pointer-events:none;
+}
+html.wpm-tools body .reply.wpf-new-ready:not(.wpe-collapsed):not(.wpe-block-hidden) .wpf-native-hidden{display:none!important}
+html body .reply > .wpf-new-row .wpf-new-action,html body .reply > .wpf-new-row .wpf-new-date{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:2px!important;
+ flex:0 0 auto!important;float:none!important;margin:0!important;padding:2px 0!important;
+ min-width:0!important;min-height:20px!important;height:auto!important;border:0!important;
+ background:transparent!important;box-shadow:none!important;text-shadow:none!important;
+ font:500 9.5px/1.25 system-ui,sans-serif!important;text-decoration:none!important;
+ white-space:nowrap!important;color:var(--wpf-color,#394477)!important;
+}
+html body .reply > .wpf-new-row .wpf-new-action{cursor:pointer!important}
+${ACTION_OPTIONS.map(([kind])=>'html[data-wpf-hide-'+kind+'] body .reply > .wpf-new-row .wpf-new-action[data-kind="'+kind+'"]{display:none!important}').join('\n')}
+html body .reply > .wpf-new-row .wpf-new-action[data-kind="reply"]{font-weight:600!important}
+html body .reply > .wpf-new-row .wpf-new-action[aria-pressed="true"]{color:#b89449!important;font-weight:700!important}
+html body .reply > .wpf-new-row .wpf-new-action svg{display:inline-block!important;width:10px!important;height:10px!important;flex:0 0 10px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.7!important}
+html body .reply > .wpf-new-row .wpf-new-date{font-size:9px!important;font-weight:400!important;margin-left:auto!important;justify-content:flex-end!important;color:var(--wpf-date-color,#666)!important;white-space:nowrap!important;max-width:100%!important}
+html[data-wpf-hide-divider] body .reply.wpf-new-ready > .wpf-new-row::before{display:none!important}
+html[data-wpf-hide-compactDate] body .reply > .wpf-new-row .wpf-new-date{white-space:normal!important;text-align:right!important}
+html body .reply > .wpf-new-row :focus-visible{outline:1px solid currentColor!important;outline-offset:2px!important}
+`;
+(document.head||document.documentElement).append(style);
+const classify=e=>{
+ if(e.matches('.wpq-multi'))return 'quote';
+ if(e.matches('.wpm-save'))return 'save';
+ const t=label(e);
+ if(e.closest('.wpm-toolbar'))return t==='share'?'share':null;
+ return /^(reply|herring|url|edit)$/.test(t)?t:null;
+};
+function compactDate(raw,year=new Date().getFullYear()){
+ const t=String(raw||'').trim().replace(/\s+/g,' ').replace(/^posted\s*/i,'').replace(/\s+(?:AEST|AEDT|ACST|ACDT|AWST|UTC|GMT)$/i,'');
+ // Compact edited posts too, while keeping the complete original timestamp in the title.
+ const edited=t.match(/^(.*?)\s*\(\s*edited\b[^)]*\)\s*$/i);
+ if(edited){const base=compactDate(edited[1],year);if(base)return base+' · ed.';}
+ const clock='(\\d{1,2}:\\d{2})\\s*(am|pm)';
+ let m=t.match(new RegExp('^(Today|Yesterday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\s+(?:at\\s+)?'+clock+'$','i'));
+ if(m){
+  const day=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();
+  return (/^(Today|Yesterday)$/.test(day)?day:day.slice(0,3))+' · '+m[2]+m[3].toLowerCase();
+ }
+ m=t.match(new RegExp('^(\\d{4})-([A-Za-z]{3})-(\\d{1,2}),?\\s+'+clock+'$','i'));
+ if(m){
+  const month=m[2][0].toUpperCase()+m[2].slice(1).toLowerCase();
+  if(!/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/.test(month))return null;
+  return Number(m[3])+' '+month+(Number(m[1])===year?'':' '+m[1])+' · '+m[4]+m[5].toLowerCase();
+ }
+ return null;
+}
+function visible(e){
+ return !!e?.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none';
+}
+function nativeDate(post,controls){
+ const exclude='.replytext,.replyuser,.replyuser-inner,.wpf-new-row,.wpm-toolbar';
+ const candidates=$$('*',post).filter(e=>!e.closest(exclude)&&!e.querySelector(exclude)&&visible(e)&&!e.matches('script,style,svg,path,br')&&!controls.some(c=>e.contains(c)||c.contains(e))&&!e.querySelector('button,input,select,textarea'));
+ const raw=e=>(e.innerText||e.textContent||'').trim().replace(/\s+/g,' ');
+ const edited=candidates.find(e=>/^posted\b/i.test(raw(e))&&/\bedited\b/i.test(raw(e))&&raw(e).length<180&&$$('a[href]',e).length<=1);
+ if(edited)return edited;
+ const exact=candidates.filter(e=>compactDate(raw(e))&&$$('a[href]',e).length<=1);
+ return exact.find(e=>/^posted\b/i.test(raw(e)))||exact.find(e=>e.matches('.replydate')||e.closest('.replydate'))||exact[0]||null;
+}
+// Unsupported native footer variants retain their original controls. Keep diagnostics off the page.
+const failures=new WeakMap();
+function fail(post,reason){
+ if(failures.get(post)===reason)return;
+ failures.set(post,reason);
+ console.debug('WP+ footer fallback:',reason);
+}
+const states=new WeakMap();
+function clear(post){
+ const old=states.get(post);if(!old)return;
+ post.classList.remove('wpf-new-ready');for(const e of old.hidden)e.classList.remove('wpf-native-hidden');old.row.remove();states.delete(post);
+}
+function icon(kind){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d',paths[kind]);p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');svg.append(p);return svg;
+}
+function sync(state){
+ for(const {kind,original,button,caption} of state.actions){
+  const pressed=original.getAttribute('aria-pressed');
+  const t=kind==='quote'?(pressed==='true'?'✓ Quote':'+ Quote'):kind==='save'?(pressed==='true'?'Saved':'Save'):kind[0].toUpperCase()+kind.slice(1);
+  if(caption.textContent!==t)caption.textContent=t;
+  if(pressed!==null&&button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+  else if(pressed===null&&button.hasAttribute('aria-pressed'))button.removeAttribute('aria-pressed');
+  const disabled=!!original.disabled||original.getAttribute('aria-disabled')==='true';if(button.disabled!==disabled)button.disabled=disabled;
+ }
+ // innerText on a display:none element returns raw textContent, including hidden shortcodes.
+ // Use the visible timestamp captured before hiding the native footer.
+ const raw=state.rawDate,short=options.compactDate?(compactDate(raw)||raw):raw;
+ if(state.date.textContent!==short)state.date.textContent=short;
+ if(state.date.title!==raw)state.date.title=raw;
+ if(state.date.getAttribute('aria-label')!==raw)state.date.setAttribute('aria-label',raw);
+}
+function apply(post){
+ if(!options.modern||!document.documentElement.classList.contains('wpm-tools')||post.matches('.wpe-collapsed,.wpe-block-hidden')){clear(post);return;}
+ const old=states.get(post);
+ if(old&&old.row.isConnected&&old.source.isConnected&&old.actions.every(a=>a.original.isConnected)&&old.hidden.every(e=>e.isConnected)){sync(old);return;}
+ if(old)clear(post);
+ const footer=$$('.replytools',post).find(f=>$$('a[href],button',f).some(e=>classify(e)==='reply'));
+ if(!footer){fail(post,'native replytools not found');return;}
+ const all=$$('a[href],button',footer),controls=all.map(e=>({original:e,kind:classify(e)})).filter(x=>x.kind);
+ const by=new Map(controls.map(c=>[c.kind,c.original]));
+ if(!['reply','save','share','quote'].every(k=>by.has(k))){fail(post,'missing required control: '+['reply','save','share','quote'].filter(k=>!by.has(k)).join(','),footer);return;}
+ if(!visible(by.get('share'))){fail(post,'share not visible',footer);return;}
+ const source=nativeDate(post,controls.map(x=>x.original));if(!source){fail(post,'timestamp not found',footer);return;}
+ if(all.some(e=>!classify(e)&&!source.contains(e)&&visible(e))){fail(post,'additional visible native action',footer);return;}
+ // Refuse to hide unfamiliar visible footer text, including edit notices.
+ const walker=document.createTreeWalker(footer,NodeFilter.SHOW_TEXT);
+ while(walker.nextNode()){const n=walker.currentNode;if(n.nodeValue.trim()&&visible(n.parentElement)&&!source.contains(n)&&!controls.some(c=>c.original.contains(n))&&!/^[\s|·]+$/.test(n.nodeValue)){fail(post,'additional visible footer text',footer);return;}}
+ const row=document.createElement('div');row.className='wpf-new-row';
+ const actions=[];
+ for(const kind of ['reply','herring','edit','save','share','quote']){
+  const original=by.get(kind);if(!original||!original.getClientRects().length)continue;
+  const button=document.createElement('button');button.type='button';button.className='wpf-new-action';button.dataset.kind=kind;
+  const caption=document.createElement('span');button.append(icon(kind),caption);
+  const muted=by.get('herring');
+  button.style.setProperty('--wpf-color',kind==='quote'?getComputedStyle(by.get('reply')).color:['save','share'].includes(kind)?(muted?getComputedStyle(muted).color:getComputedStyle(source).color):getComputedStyle(original).color);
+  button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(original.isConnected)original.click();});
+  row.append(button);actions.push({kind,original,button,caption});
+ }
+ const dateLink=source.matches('a[href]')?source:$('a[href]',source);
+ const date=document.createElement(dateLink?'button':'span');if(dateLink){date.type='button';date.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();dateLink.click();});}
+ date.className='wpf-new-date';date.style.setProperty('--wpf-date-color',getComputedStyle(source).color);row.append(date);
+ const hidden=[footer];if(!footer.contains(source))hidden.push(source);
+ // Collapse native footer-only wrappers, including ones with hidden shortcodes.
+ // Never collapse a post header, body or a wrapper with other visible content.
+ function footerOnly(parent){
+  if(parent===post||parent.matches('.replytext,.replyuser,.replyuser-inner,.reply')||parent.querySelector('.replytext,.replyuser,.replyuser-inner,.reply'))return false;
+  const w=document.createTreeWalker(parent,NodeFilter.SHOW_TEXT);
+  while(w.nextNode()){
+   const n=w.currentNode;
+   if(n.nodeValue.trim()&&visible(n.parentElement)&&!hidden.some(e=>e.contains(n)))return false;
+  }
+  for(const e of $$('a[href],button,input,textarea,select,img,iframe,video,audio,canvas,svg',parent)){
+   if(visible(e)&&!hidden.some(h=>h.contains(e)))return false;
+  }
+  return true;
+ }
+ for(const node of [footer,source]){
+  for(let p=node.parentElement;p&&p!==post;p=p.parentElement){
+   if(hidden.includes(p))continue;
+   if(!footerOnly(p))break;
+   hidden.push(p);
+  }
+ }
+ const state={row,source,date,actions,hidden,rawDate:(source.innerText||source.textContent).trim().replace(/\s+/g,' ')};sync(state);post.append(row);
+ for(const e of hidden)e.classList.add('wpf-native-hidden');
+ post.classList.add('wpf-new-ready');states.set(post,state);failures.delete(post);
+
+}
+let frame=0;const pending=new Set();
+function schedule(post){
+ if(!location.pathname.startsWith('/thread/'))return;
+ if(post)pending.add(post);else for(const p of $$('.reply'))pending.add(p);
+ if(frame)return;
+ frame=requestAnimationFrame(()=>{frame=0;const list=[...pending];pending.clear();for(const p of list)if(p.isConnected)apply(p);});
+}
+function start(){
+ applyOptions();ensureSettings();schedule();[100,350,800,1500,2500].forEach(ms=>setTimeout(()=>{ensureSettings();schedule();},ms));
+ new MutationObserver(records=>{
+  for(const r of records){
+   const target=r.target.nodeType===1?r.target:r.target.parentElement;
+   if(target?.closest('#wpf-settings,.wpf-new-row'))continue;
+   if([...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('#wpe-panel,.wpe-box')||n.querySelector('#wpe-panel,.wpe-box'))))ensureSettings();
+   if(!location.pathname.startsWith('/thread/'))continue;
+   const p=target?.closest('.reply');
+   if(p){schedule(p);continue;}
+   for(const n of r.addedNodes){if(n.nodeType!==1)continue;if(n.matches('.reply'))schedule(n);else for(const p of $$('.reply',n))schedule(p);}
+  }
+ }).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-pressed','aria-disabled','disabled']});
+ new MutationObserver(()=>schedule()).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+ window.addEventListener('pageshow',()=>{options=loadOptions();applyOptions();ensureSettings();schedule();});
+ window.addEventListener('storage',e=>{if(e.key===SETTINGS_KEY||e.key===null){options=loadOptions();applyOptions();schedule();}});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+} catch (error) {
+ console.error("WP+ Consolidated: Post-Footer",error);
+}
+
+
+// ===== Bundled: Thread-Toolbar-Preview v1.4.4 =====
+if(wpLayoutEnabled('modernToolbar')) try {
+// Whole-thread search: user-initiated, rate-limited and restricted to the current thread.
+// Searches only pages requested by the user, never indexes in the background.
+(function(){
+'use strict';
+if(window.__wpThreadSearchExperiment)return;
+const here=new URL(location.href);
+const thread=here.pathname.match(/^\/thread\/([a-z0-9-]+)\/?$/i)?.[1];
+if(!thread||here.origin!=='https://forums.whirlpool.net.au'||here.searchParams.has('action')||here.searchParams.has('ux')||here.searchParams.has('ur')||here.searchParams.has('um'))return;
+window.__wpThreadSearchExperiment=true;
+const WAIT=1200, MAX_BYTES=3000000, MAX_RESULTS=100;
+const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>Array.from(r.querySelectorAll(q));
+const mk=(tag,t,c)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(c)e.className=c;return e;};
+function btn(text,fn){const b=mk('button',text);b.type='button';b.addEventListener('click',fn);return b;}
+const normal=s=>String(s||'').replace(/\s+/g,' ').trim();
+function queryTerms(q){return Array.from(String(q).toLowerCase().matchAll(/"([^"]+)"|([^\s"]+)/g),m=>normal(m[1]||m[2])).filter(Boolean);}
+function matchPost(p,terms,author){return (!author||p.author.toLowerCase().includes(author.toLowerCase()))&&terms.every(t=>p.body.toLowerCase().includes(t));}
+function snippet(body,terms){const low=body.toLowerCase();const positions=terms.map(t=>low.indexOf(t)).filter(x=>x>=0);const start=Math.max(0,(positions.length?Math.min(...positions):0)-65);return {text:body.slice(start,start+260),before:start>0,after:body.length>start+260};}
+function highlighted(node,body,terms){const x=snippet(body,terms),low=x.text.toLowerCase();let i=0;if(x.before)node.append('…');while(i<x.text.length){let pos=-1,term='';for(const t of terms){const p=low.indexOf(t,i);if(p>=0&&(pos<0||p<pos||p===pos&&t.length>term.length)){pos=p;term=t;}}if(pos<0){node.append(x.text.slice(i));break;}node.append(x.text.slice(i,pos),mk('mark',x.text.slice(pos,pos+term.length)));i=pos+term.length;}if(x.after)node.append('…');}
+function pageURL(p){const u=new URL('/thread/'+thread,here.origin);if(p!==1)u.searchParams.set('p',String(p));return u;}
+function pageInfo(root,url){
+const p=url.searchParams.get('p');const explicit=/^[1-9]\d*$/.test(p||'')?Number(p):null;
+const groups=$$('#head_pagination,#top_pagination,#foot_pagination,.headbar .pagination,.footbar .pagination,.wpp-native',root).filter(e=>!e.closest('.reply'));
+let current=explicit,last=explicit||1,knownLast=false;
+for(const g of groups){
+for(const e of $$('[aria-current="page"],.current,.selected,.active,.currentpage,.thispage',g)){if(!current&&/^[1-9]\d*$/.test(normal(e.textContent)))current=Number(normal(e.textContent));}
+for(const a of $$('a[href]',g)){try{const u=new URL(a.getAttribute('href'),url),raw=u.searchParams.get('p'),label=normal(a.textContent);if(u.origin!==here.origin||u.pathname.replace(/\/$/,'')!=='/thread/'+thread||u.hash||u.searchParams.has('action')||u.searchParams.has('r')||!/^\d+$/.test(raw||''))continue;const n=Number(raw);if(!Number.isSafeInteger(n)||n<1)continue;if(/^\d+$/.test(label)&&Number(label)===n||/^\[?last\b/i.test(label)||/^(next|previous|prev)\b/i.test(label)){last=Math.max(last,n);if(/^\[?last\b/i.test(label))knownLast=true;}}catch{}}
+}
+// Native pagination may be moved or hidden by WP+. Only accept same-thread page links outside posts.
+for(const a of $$('a[href]',root)){if(a.closest('.reply,#wpe-panel,#wph-dashboard,#wps-thread-search,form'))continue;try{const u=new URL(a.getAttribute('href'),url),raw=u.searchParams.get('p'),label=normal(a.textContent);if(u.origin!==here.origin||u.pathname.replace(/\/$/,'')!=='/thread/'+thread||u.hash||u.searchParams.has('action')||u.searchParams.has('r')||!(/^[1-9]\d*$/.test(raw||'')))continue;const n=Number(raw);if(!Number.isSafeInteger(n))continue;if(Number(label)===n||/^\[?last\b/i.test(label)||/^(next|previous|prev)\b/i.test(label)){last=Math.max(last,n);if(/^\[?last\b/i.test(label))knownLast=true;}}catch{}}
+const modern=$('.wpp-current',root)?.textContent.replace(/,/g,'').match(/(\d+)\s*\/\s*(\d+)/);
+if(modern){if(!current)current=Number(modern[1]);last=Math.max(last,Number(modern[2]));}
+if(!current&&!url.search&&!url.hash)current=1;
+if(!groups.length&&!modern&&current===1)knownLast=true;
+return {current,last:Math.max(last,current||1),knownLast};
+}
+function idOf(post){const direct=post.id.match(/^rr?(\d+)$/)?.[1];if(direct)return direct;for(const e of $$('[id],[name]',post)){const m=(e.id||e.getAttribute('name')||'').match(/^r(\d+)$/);if(m)return m[1];}for(let e=post.previousElementSibling,i=0;e&&i<3&&!e.matches('.reply');e=e.previousElementSibling,i++){const m=(e.id||e.getAttribute('name')||'').match(/^r(\d+)$/);if(m)return m[1];}return null;}
+function blockList(){try{const s=JSON.parse(localStorage.getItem('wpmPublic_v1:wpEnhancedSettings_v1')||'null');if(!s||s.block===false)return new Set();return new Set(String(s.blocked||'').split('\n').map(x=>x.split(',')[0].trim()).filter(x=>/^\d+$/.test(x)));}catch{return new Set();}}
+function extract(root,page,url,blocked,includeQuotes){
+const list=[];
+for(const post of $$('.reply',root)){
+if(post.matches('.wpe-block-hidden,.wpe-collapsed,[hidden]'))continue;
+const author=$$('.replyuser a[href],.replyuser-inner a[href]',post).find(a=>{try{return /^\/user\/\d+\/?$/.test(new URL(a.getAttribute('href'),url).pathname);}catch{return false;}});
+const body=$('.replytext',post);if(!author||!body||body.hidden)continue;
+const aid=new URL(author.getAttribute('href'),url).pathname.match(/\d+/)?.[0];if(blocked.has(aid))continue;
+const copy=body.cloneNode(true);
+for(const e of $$('script,style,button,iframe,object,embed,template,.wpe-media,.wpe-quick-users,.wpm-toolbar,.wpe-block-placeholder,[hidden]',copy))e.remove();
+if(!includeQuotes)for(const e of $$('blockquote,p.reference,.quote,.quoted',copy))e.remove();
+for(const e of $$('br,p,div,li,blockquote,pre,h1,h2,h3',copy))e.append(' ');
+const text=normal(copy.textContent);if(!text)continue;
+const id=idOf(post);let link=null;
+if(id){const u=new URL(url.href);u.hash='r'+id;link=u.href;}
+else for(const a of $$('a[href]',post)){if(a.closest('.replytext'))continue;try{const u=new URL(a.getAttribute('href'),url);if(u.hostname==='whrl.pl'&&/^\/R[\w]+$/i.test(u.pathname)){u.protocol='https:';link=u.href;break;}}catch{}}
+if(!link)continue;
+list.push({key:id||link,author:normal(author.textContent.replace(/⭐/g,'')),date:normal($('.replydate',post)?.textContent||$('time',post)?.textContent||''),body:text,page,link});
+}
+return list;
+}
+const cache=new Map();let dialog,query,author,quotes,scope,search,next,stop,status,results,controller=null,busy=false,lastQuery='',matches=new Map(),checked=new Set(),moreAt=null,currentInfo,searchEnd=0,searchScope='all',knownEnd=false,approvedLarge=false,searchStart=1;
+function setBusy(on){busy=on;search.disabled=on;next.disabled=on||moreAt===null;stop.disabled=!on;query.disabled=on;author.disabled=on;quotes.disabled=on;scope.disabled=on;}
+function makeResult(p,terms){const row=mk('article',null,'wps-result'),a=mk('a',p.author+' · Page '+p.page);a.href=p.link;a.addEventListener('click',()=>{dialog.close();});const date=mk('small',p.date);const body=mk('p');highlighted(body,p.body,terms);row.append(a);if(p.date)row.append(date);row.append(body);return row;}
+function render(terms){results.replaceChildren();for(const p of Array.from(matches.values()).slice(0,MAX_RESULTS))results.append(makeResult(p,terms));}
+function addPosts(posts,terms,name){for(const p of posts)if(matchPost(p,terms,name)&&!matches.has(p.key))matches.set(p.key,p);}
+function summary(){return matches.size+' matching posts · '+checked.size+' page'+(checked.size===1?'':'s')+' searched'+(matches.size>MAX_RESULTS?' · first '+MAX_RESULTS+' shown':'');}
+async function getPage(p,signal){
+if(p===currentInfo.current)return {root:document,url:here};
+if(cache.has(p))return cache.get(p);
+const url=pageURL(p);
+const timeout=setTimeout(()=>controller?.abort('timeout'),15000);
+try{
+const res=await fetch(url.href,{credentials:'same-origin',redirect:'error',signal,cache:'no-store',headers:{Accept:'text/html'}});
+if(!res.ok)throw Error('Page '+p+' returned HTTP '+res.status);
+if(!/text\/html/i.test(res.headers.get('content-type')||''))throw Error('Unexpected page format');
+if(Number(res.headers.get('content-length')||0)>MAX_BYTES)throw Error('Page too large');
+let html='';
+if(res.body?.getReader){const reader=res.body.getReader(),decoder=new TextDecoder();let bytes=0;try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>MAX_BYTES){await reader.cancel();throw Error('Page too large');}html+=decoder.decode(value,{stream:true});}html+=decoder.decode();}finally{reader.releaseLock();}}
+else{html=await res.text();if(html.length>MAX_BYTES)throw Error('Page too large');}
+const template=document.createElement('template');template.innerHTML=html;const root=template.content;
+if(!$('.reply .replytext',root))throw Error('No readable posts on page '+p+' — search stopped');
+const info=pageInfo(root,url);
+const marked=$$('#head_pagination [aria-current="page"],#foot_pagination [aria-current="page"],#head_pagination .current,#foot_pagination .current,#head_pagination .selected,#foot_pagination .selected',root).map(e=>normal(e.textContent)).filter(t=>/^[1-9]\d*$/.test(t));
+if(info.current!==p||marked.length&&marked.every(t=>Number(t)!==p))throw Error('Unexpected page number — search stopped');
+const entry={root,url};cache.set(p,entry);while(cache.size>10)cache.delete(cache.keys().next().value);return entry;
+}finally{clearTimeout(timeout);}
+}
+async function run(continuing=false){
+if(busy)return;
+const terms=queryTerms(query.value),name=normal(author.value);
+if(!terms.length&&!name){status.textContent='Enter a keyword or username first.';return;}
+if(query.value.length>160||name.length>80){status.textContent='Search text is too long.';return;}
+const signature=JSON.stringify([terms,name,quotes.checked,scope.value]);
+currentInfo=pageInfo(document,here);
+if(continuing&&signature!==lastQuery){status.textContent='Search options changed. Tap Search to start again.';return;}
+if(!continuing){
+    searchScope=scope.value;
+    const first=searchScope==='current'?currentInfo.current:searchScope==='latest'?Math.max(1,currentInfo.last-4):1;
+    if(!first){status.textContent='Cannot identify the current page. Open a numbered thread page.';return;}
+    const end=searchScope==='current'?first:currentInfo.last;
+    approvedLarge=false;searchStart=first;
+    if(end-first+1>50){if(!confirm('This thread has at least '+(end-first+1)+' pages to search. Continue?'))return;approvedLarge=true;}
+    matches=new Map();checked=new Set();moreAt=first;lastQuery=signature;searchEnd=end;knownEnd=currentInfo.knownLast;
+}
+if(moreAt===null)return;
+if(searchEnd-searchStart+1>50&&!approvedLarge){if(!confirm('Search exceeds 50 pages. Continue?'))return;approvedLarge=true;}
+controller=new AbortController();const signal=controller.signal;
+setBusy(true);render(terms);
+try{
+const blocked=blockList();
+for(let n=moreAt;n<=searchEnd;n++){
+if(signal.aborted)throw Error('Search stopped');
+status.textContent='Searching page '+n+' of '+(knownEnd?'':'at least ')+searchEnd+'… '+summary();
+if(checked.has(n)){moreAt=n+1;continue;}
+if(n!==currentInfo.current&&!cache.has(n)){await new Promise((resolve,reject)=>{const abort=()=>{clearTimeout(timer);reject(Error('Search stopped'));};const timer=setTimeout(()=>{signal.removeEventListener('abort',abort);resolve();},WAIT);signal.addEventListener('abort',abort,{once:true});if(signal.aborted)abort();});if(signal.aborted)throw Error('Search stopped');}
+const {root,url}=await getPage(n,signal);
+if(signal.aborted)throw Error('Search stopped');
+const info=pageInfo(root,url);
+if(searchScope!=='current'){
+    searchEnd=Math.max(searchEnd,info.last);knownEnd=knownEnd||info.knownLast;
+    if(searchEnd-searchStart+1>50&&!approvedLarge){if(!confirm('More pages were discovered ('+(searchEnd-searchStart+1)+' pages to search). Continue?')){moreAt=n;throw Error('Paused before continuing');}approvedLarge=true;}
+}
+const posts=extract(root,n,url,blocked,quotes.checked);
+addPosts(posts,terms,name);checked.add(n);moreAt=n+1;render(terms);
+}
+if(moreAt>searchEnd)moreAt=null;
+status.textContent=summary()+(searchScope==='all'?(knownEnd?' · whole thread searched.':' · all known pages searched; last page not independently confirmed.'):' · search complete.');
+}catch(e){status.textContent=summary()+' · '+(signal.aborted?'Stopped or timed out.':String(e.message||e).slice(0,140))+'.';}
+finally{controller=null;setBusy(false);next.hidden=moreAt===null;next.textContent='Resume search';}
+}
+function open(){
+currentInfo=pageInfo(document,here);
+if(!dialog){
+dialog=mk('dialog');dialog.id='wps-thread-search';dialog.setAttribute('aria-label','WP+ Search thread');
+const header=mk('header');header.append(mk('h2','Search this thread'),btn('Close',()=>dialog.close()));
+query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
+author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
+scope=mk('select');scope.setAttribute('aria-label','Search range');
+for(const [v,t] of [['all','Whole thread (default)'],['current','Current page only'],['latest','Latest 5 pages']]){const o=mk('option',t);o.value=v;scope.append(o);}
+const range=mk('label','Search range');range.append(scope);
+quotes=mk('input');quotes.type='checkbox';const quoteLabel=mk('label');quoteLabel.append(quotes,' Include quoted text');
+const actions=mk('div',null,'wps-actions');
+search=btn('Search',()=>run(false));next=btn('Resume search',()=>run(true));next.disabled=true;next.hidden=true;stop=btn('Stop',()=>controller?.abort());stop.disabled=true;
+actions.append(search,next,stop);
+status=mk('p','Searches this thread only, one page at a time with a 1.2-second delay. Large searches require confirmation. Stop at any time.');status.setAttribute('role','status');
+results=mk('div',null,'wps-results');
+dialog.append(header,query,author,range,quoteLabel,actions,status,results);
+document.body.append(dialog);dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
+query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run(false);}});
+}
+if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');dialog.scrollTop=0;}
+}
+// Move the original controls, preserving their URLs and event handlers.
+// The side controls are siblings of the pagination bar, not its children:
+// WP+ may rebuild the five pagination buttons to correct the page count.
+let layout=null;
+function controlLabel(e){return normal(e.value||e.textContent);}
+function directChild(node,row){while(node&&node.parentElement!==row)node=node.parentElement;return node;}
+function isBefore(e,first){return !!(e.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_FOLLOWING);}
+function mount(){
+    if($('#wps-thread-button')||!$('.reply'))return;
+    const first=$('.reply'),b=btn('⌕ Search thread',open);
+    b.id='wps-thread-button';b.setAttribute('aria-label','Search this thread');b.title='WP+ Thread Search v1.3';
+    const wrap=mk('div',null,'wps-entry');wrap.append(b);first.parentElement.insertBefore(wrap,first);
+}
+// Use the native watch control's state, not the fact that it was clicked.
+function isWatched(control){
+    const label=controlLabel(control).toLowerCase();
+    if(/^(unwatch|watched|watching|stop watching)(?:\s+(?:this\s+)?thread)?$/.test(label))return true;
+    const pressed=control.getAttribute('aria-pressed');
+    if(pressed==='true')return true;
+    if(pressed==='false')return false;
+    return [control.getAttribute('title'),control.getAttribute('aria-label')].some(v=>/^(unwatch|stop watching|remove from watchlist)(?:\s+(?:this\s+)?thread)?$/i.test(normal(v)));
+}
+function syncWatch(control){
+    control.classList.toggle('wps-watch-active',isWatched(control));
+}
+function restoreLayout(){
+    if(!layout)return;
+    const l=layout;layout=null;
+    l.watchObserver?.disconnect();
+    l.watch.classList.remove('wps-watch-active');
+    l.wrap.append(l.search);
+    for(const [node,marker] of l.moves){if(marker.parentNode)marker.replaceWith(node);}
+    if(l.barMarker.parentNode)l.barMarker.replaceWith(l.bar);
+    for(const control of l.controls)control.classList.remove('wps-preview-control','wps-side-watch','wps-side-saved','wps-preview-pin','wps-preview-reply');
+    l.bar.classList.remove('wps-middle');
+    l.top.remove();l.outer.remove();l.row.classList.remove('wps-preview-toolbar');
+    l.wrap.hidden=false;
+}
+function arrange(){
+    mount();
+    const first=$('.reply'),searchButton=$('#wps-thread-button'),wrap=$('.wps-entry');
+    if(!first||!searchButton||!wrap)return;
+    if(layout){
+        const l=layout;
+        syncWatch(l.watch);
+        if(!l.row.isConnected||!l.bar.isConnected||!l.top.contains(searchButton)||
+            !l.controls.every(c=>l.row.contains(c))||!l.row.classList.contains('wpx-actions')||
+            !fits(l.outer,l.left,l.right,l.bar)||l.top.scrollWidth>l.top.clientWidth+2){
+            restoreLayout();
+        }
+        return;
+    }
+    const bar=$$('.wpp-pagination').find(e=>isBefore(e,first)&&e.getClientRects().length&&$('.wpp-current',e));
+    const row=$$('.wpx-actions').find(e=>isBefore(e,first)&&e.getClientRects().length&&$('[data-wph-pin]',e));
+    if(!bar||!row||row===bar||row.contains(bar)||bar.contains(row)||bar.parentElement.matches('ul,ol,table,tbody,thead,tr,form')||row.closest('form'))return;
+    const candidates=$$('a[href],button,input[type="submit"],input[type="button"]',row).filter(e=>e.getClientRects().length);
+    const watch=candidates.find(e=>/^(watch|watched|unwatch|watching|stop watching)(?:\s+(?:this\s+)?thread)?$/i.test(controlLabel(e)));
+    const saved=candidates.find(e=>/^saved$/i.test(controlLabel(e)));
+    const reply=candidates.find(e=>/^reply$/i.test(controlLabel(e)));
+    const pin=candidates.find(e=>e.matches('button[data-wph-pin]'));
+    if(!watch||!saved||!reply||!pin)return;
+    const controls=[watch,saved,pin,reply],nodes=controls.map(e=>directChild(e,row));
+    if(nodes.some(e=>!e)||new Set(nodes).size!==4)return;
+    for(let i=0;i<nodes.length;i++){
+        const node=nodes[i],control=controls[i];
+        if(control.form&&!node.contains(control.form))return;
+        if($$('a[href],button,input,select,textarea',node).some(e=>e!==control&&e.getClientRects().length))return;
+    }
+    // Preserve any additional native actions (e.g. a visible Back button) by
+    // falling back instead of hiding them.
+    if(candidates.some(e=>!controls.includes(e)))return;
+    const top=mk('div',null,'wps-preview-top');
+    const outer=mk('div',null,'wps-nav-row'),left=mk('div',null,'wps-nav-side wps-nav-left'),right=mk('div',null,'wps-nav-side wps-nav-right');
+    const topLeft=mk('div',null,'wps-nav-side wps-preview-top-left'),topRight=mk('div',null,'wps-nav-side wps-preview-top-right');
+    const moves=nodes.map((node,i)=>[node,document.createComment('WP+ original action '+i)]);
+    const barMarker=document.createComment('WP+ original pagination position');
+    for(const [node,marker] of moves)node.before(marker);
+    bar.before(barMarker);
+    row.classList.add('wps-preview-toolbar');
+    for(const c of controls)c.classList.add('wps-preview-control');
+    watch.classList.add('wps-side-watch');saved.classList.add('wps-side-saved');
+    pin.classList.add('wps-preview-pin');reply.classList.add('wps-preview-reply');
+    // All four controls remain descendants of the original .wpx-actions,
+    // so main WP+ continues to find its pin and saved controls.
+    row.append(top,outer);top.append(topLeft,searchButton,topRight);
+    topLeft.append(nodes[0]);topRight.append(nodes[3]);
+    outer.append(left,bar,right);left.append(nodes[2]);right.append(nodes[1]);
+    bar.classList.add('wps-middle');
+    wrap.hidden=true;
+    syncWatch(watch);
+    const watchObserver=new MutationObserver(()=>syncWatch(watch));
+    watchObserver.observe(watch,{attributes:true,attributeFilter:['aria-pressed','aria-label','title','value'],childList:true,characterData:true,subtree:true});
+    layout={outer,left,right,bar,row,top,moves,barMarker,controls,wrap,search:searchButton,watch,watchObserver};
+    if(!fits(outer,left,right,bar)||top.scrollWidth>top.clientWidth+2)restoreLayout();
+}
+function fits(outer,left,right,bar){
+    const o=outer.getBoundingClientRect(),b=bar.getBoundingClientRect();
+    const l=left.getBoundingClientRect(),r=right.getBoundingClientRect();
+    const innerWidth=outer.clientWidth;
+    return innerWidth>0&&Math.abs((b.left+b.right)/2-(o.left+o.right)/2)<2&&
+        l.right<=b.left+1&&b.right<=r.left+1&&
+        left.scrollWidth<=left.clientWidth+1&&right.scrollWidth<=right.clientWidth+1&&
+        bar.scrollWidth<=bar.clientWidth+1&&outer.scrollWidth<=innerWidth+1;
+}
+let layoutFrame=0;
+function scheduleLayout(){if(layoutFrame)return;layoutFrame=requestAnimationFrame(()=>{layoutFrame=0;arrange();});}
+const style=mk('style');style.textContent=`
+#wps-thread-button{padding:7px 12px!important;border:1px solid #8887!important;border-radius:9px!important;background:transparent!important;color:inherit!important;font:600 13px system-ui,sans-serif!important;cursor:pointer}
+.wps-entry{display:flex!important;justify-content:center!important;width:100%!important;box-sizing:border-box!important;margin:8px 0!important}
+html body .wps-entry[hidden]{display:none!important}
+html body .wpx-actions > #wps-thread-button{font:600 13px system-ui,sans-serif!important;padding:7px 12px!important;border-radius:9px!important;white-space:nowrap!important}
+html body .wps-nav-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:center!important;gap:3px!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;padding:4px!important;margin:4px 0!important;background:var(--wpm-surface,transparent)!important;color:var(--wpm-text,inherit)!important;border:1px solid #80808040!important;border-radius:9px!important}
+html body .wps-nav-side{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important}
+html body .wps-nav-side > *{margin:0!important;flex:none}
+html body .wps-nav-row .wpp-pagination.wps-middle{width:auto!important;min-width:0!important;margin:0!important;padding:0!important;gap:3px!important;border:0!important;background:transparent!important}
+html body .wps-nav-row .wpp-pagination.wps-middle > button:not(.wpp-current){padding:3px 4px!important;min-width:22px!important}
+html body .wps-nav-row .wpp-pagination.wps-middle > .wpp-current{padding:5px 8px!important}
+html body .wps-nav-side .wps-side-watch,html body .wps-nav-side .wps-side-saved,html body .wps-nav-side .wps-preview-reply{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 7px!important;margin:0!important;min-height:28px!important;box-sizing:border-box!important;font:600 12px/1.2 system-ui,sans-serif!important;white-space:nowrap!important;border-radius:7px!important;flex:none}
+html body .wps-nav-side .wps-side-watch{border:1px solid #80808066!important;background:transparent!important;color:var(--wpm-text,inherit)!important}
+html body .wps-nav-side .wps-side-watch.wps-watch-active{background:#817a70!important;color:#fff!important;border-color:#817a70!important}
+html body .wps-nav-side .wps-side-saved{border:1px solid #80808066!important;background:transparent!important;color:var(--wpm-text,inherit)!important}
+html body .wps-nav-side .wps-side-saved svg{width:15px!important;height:15px!important}
+html body .wpx-actions.wps-preview-toolbar{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:5px!important;padding:3px 0!important;margin:3px 0!important;width:100%!important;box-sizing:border-box!important}
+html body .wps-preview-top{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:center!important;gap:4px!important;width:100%!important;padding:0 5px!important;box-sizing:border-box!important}
+html body .wps-preview-top #wps-thread-button{padding:5px 9px!important;min-height:29px!important;box-sizing:border-box!important;font:600 12px/1.2 system-ui,sans-serif!important;white-space:nowrap!important;border-radius:7px!important;margin:0!important}
+html body .wps-preview-top .wps-nav-side{width:100%!important;min-width:0!important}
+html body .wps-preview-top .wps-nav-side > *{width:min(100%,84px)!important;max-width:100%!important;box-sizing:border-box!important}
+html body .wps-preview-top .wps-preview-control{width:100%!important;min-height:29px!important;padding:5px 4px!important}
+html body .wps-preview-toolbar .wps-nav-row{margin:0!important;padding:4px!important;gap:4px!important}
+html body .wps-preview-toolbar .wps-nav-row .wpp-pagination.wps-middle{gap:2px!important}
+html body .wps-preview-toolbar .wps-nav-row .wpp-pagination.wps-middle > button:not(.wpp-current){min-width:19px!important;padding:3px 3px!important}
+html body .wps-preview-toolbar .wps-nav-row .wpp-pagination.wps-middle > .wpp-current{padding:5px 5px!important}
+html body .wps-preview-toolbar .wps-nav-row .wps-nav-left{justify-content:flex-start!important}
+html body .wps-preview-toolbar .wps-nav-row .wps-nav-right{justify-content:flex-end!important}
+html body .wps-preview-toolbar .wps-nav-row .wps-nav-side > *{width:min(100%,78px)!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html body .wps-preview-toolbar .wps-nav-row .wps-preview-control{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;box-sizing:border-box!important;min-height:29px!important;padding:4px 4px!important;margin:0!important;white-space:nowrap!important;font:600 11px/1.2 system-ui,sans-serif!important;border-radius:7px!important}
+html body .wps-preview-toolbar .wps-nav-row :is(.wps-preview-pin,.wps-side-saved){width:78px!important;max-width:100%!important;min-width:0!important;height:27px!important;min-height:27px!important;padding:3px 3px!important;gap:2px!important;box-sizing:border-box!important;font-size:10.5px!important}
+html body .wps-preview-toolbar .wps-nav-row :is(.wps-preview-pin,.wps-side-saved) svg{width:12px!important;height:12px!important;flex:none!important}
+html body .wps-preview-toolbar .wps-preview-top .wps-preview-reply{background:transparent!important;color:var(--wpm-text,inherit)!important;border:1px solid #80808066!important;box-shadow:none!important;text-shadow:none!important}
+#wps-thread-search{width:min(94vw,580px)!important;max-height:86vh!important;overflow:auto!important;box-sizing:border-box!important;border:1px solid #80808088!important;border-radius:16px!important;background:#20242c!important;color:#f3f5f8!important;color-scheme:dark!important;padding:15px!important;font:15px/1.45 system-ui,sans-serif!important;overscroll-behavior:contain}
+#wps-thread-search::backdrop{background:#0008}html body #wps-thread-search,html body #wps-thread-search *{box-sizing:border-box;color:#f3f5f8!important;text-shadow:none!important}html body #wps-thread-search input::placeholder{color:#b8c1cd!important;opacity:1!important}html body #wps-thread-search select,html body #wps-thread-search option{background:#29333f!important;color:#f3f5f8!important}
+#wps-thread-search header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+#wps-thread-search h2{font:700 19px system-ui,sans-serif!important;color:inherit!important;background:none!important;margin:0!important}
+#wps-thread-search select,#wps-thread-search input:not([type=checkbox]){width:100%!important;padding:10px!important;border:1px solid #8888!important;border-radius:8px!important;background:transparent!important;color:inherit!important;font:16px system-ui,sans-serif!important;margin:4px 0 8px!important}
+#wps-thread-search label{display:block;margin:5px 0!important;color:inherit!important}
+html body #wps-thread-search button[hidden]{display:none!important}
+#wps-thread-search button{border:1px solid #8888!important;border-radius:8px!important;padding:8px!important;font:600 13px system-ui,sans-serif!important;color:inherit!important;background:#8882!important;cursor:pointer;white-space:normal!important}
+#wps-thread-search button:disabled{opacity:.4!important;cursor:default}
+#wps-thread-search .wps-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#wps-thread-search .wps-result{border-top:1px solid #8885;padding:10px 0!important;overflow-wrap:anywhere}
+#wps-thread-search .wps-result a{font-weight:700!important;color:inherit!important;text-decoration:underline!important}
+#wps-thread-search small{display:block;opacity:.75;margin-top:2px}#wps-thread-search p{margin:6px 0!important;color:inherit!important;font:inherit!important}
+html body #wps-thread-search mark{background:#ffd85e!important;color:#171717!important}html body #wps-thread-search .wps-result a{color:#9dc9ff!important}html body #wps-thread-search small{color:#c1cad5!important;opacity:1!important}
+`;
+(document.head||document.documentElement).append(style);
+function startLayout(){
+    mount();
+    // Bounded retries allow the main WP+ build to construct/repair its controls.
+    [0,100,350,800,1500,2200,3500].forEach(ms=>setTimeout(scheduleLayout,ms));
+    window.addEventListener('resize',scheduleLayout,{passive:true});
+    window.addEventListener('pageshow',scheduleLayout);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startLayout,{once:true});else startLayout();
+window.addEventListener('pagehide',()=>controller?.abort());
+})();
+} catch (error) {
+ console.error("WP+ Consolidated: Thread-Toolbar-Preview",error);
+}
+
+
+// ===== Bundled: Day-Bubbles v1.14 =====
+if(wpLayoutEnabled('dayBubbles')) try {
+(function(){
+    'use strict';
+    if(!/^\/user\/\d+\/?$/.test(location.pathname))return;
+    if(document.getElementById('wpdb-style'))return;
+    const style=document.createElement('style');
+    style.id='wpdb-style';
+    style.textContent=
+      'html body .wpdb-range{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:4px!important;width:100%!important;max-width:100%!important;vertical-align:middle!important;font:500 11px/1.3 system-ui,sans-serif!important;padding:4px 0!important;margin:0!important;box-sizing:border-box!important;}' +
+      'html body .wpdb-range .wpdb-day{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;max-width:24px!important;max-height:24px!important;flex:0 0 24px!important;padding:0!important;margin:0!important;border:1px solid #3c4377!important;border-radius:999px!important;background:rgba(128,128,128,.09)!important;text-decoration:none!important;text-shadow:none!important;white-space:nowrap!important;font:400 9px/1 Roboto,system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important;}' +
+      'html body .wpdb-range .wpdb-day.wpdb-selected{border-color:#3c4377!important;background:rgba(41,59,150,.22)!important;background:color-mix(in srgb,currentColor 22%,transparent)!important;font-weight:500!important;}' +
+      'html body .wpdb-range .wpdb-unit{font:400 9px/1 Roboto,system-ui,sans-serif!important;color:inherit!important;white-space:nowrap!important;margin:0 0 0 2px!important;padding:0!important;}' +
+      'html body .wpdb-range .wpdb-prefix{font:400 9px/1 Roboto,system-ui,sans-serif!important;color:inherit!important;white-space:nowrap!important;margin:0 2px 0 0!important;padding:0!important;}' +
+      'html body .wpdb-range .wpdb-day:active{background:rgba(128,128,128,.25)!important;}' +
+      'html body .wpdb-range .wpdb-day:focus-visible{outline:2px solid currentColor!important;outline-offset:1px!important;}';
+    style.textContent+='html body .wpdb-reply-heading,html body .wpdb-reply-heading *{font-size:8px!important;line-height:1.2!important;font-weight:700!important;text-align:center!important;text-size-adjust:none!important;-webkit-text-size-adjust:none!important;}';
+    (document.head||document.documentElement).append(style);
+    const days=['1','3','7','14','30','60','120'];
+    const clean=t=>(t||'').replace(/[()\s\u00a0]/g,'');
+    const expected='Last'+days.join('')+'days';
+    function find(){
+        for(const a of document.querySelectorAll('a[href]')){
+            if(!days.includes(clean(a.textContent))||a.closest('#wpe-panel,#wph-dashboard,#wpm-nav,.reply,.wpdb-range'))continue;
+            for(let p=a.parentElement,i=0;p&&i<5;p=p.parentElement,i++){
+                if(p===document.body||p.matches('table,tr,tbody,thead,tfoot,main,section')||
+                    p.querySelector('button,input,select,textarea,form,table,img,svg'))break;
+                if(clean(p.textContent).toLowerCase()===expected.toLowerCase())return p;
+            }
+        }
+        return null;
+    }
+    function fitReplyHeadings(range){
+        if(!range)return;
+        const row=range.closest('tr');
+        const combined=!!row&&[...row.cells].some(c=>c.classList.contains('wpco-heading')||clean(c.textContent).toLowerCase()==='totalyours');
+        const wanted=combined?['totalyours','last']:['totalreplies','userreplies','last'];
+        const kind=c=>c.classList.contains('wpco-heading')?'totalyours':clean(c.textContent).toLowerCase();
+        let cells=row?[...row.cells].filter(c=>wanted.includes(kind(c))):[];
+        if(cells.length!==wanted.length){
+            // Some mobile layouts use divs rather than native table cells.
+            for(let p=range.parentElement,i=0;p&&p!==document.body&&i<5;p=p.parentElement,i++){
+                const candidates=[...p.querySelectorAll('th,td,div,span')].filter(e=>
+                    !e.contains(range)&&wanted.includes(clean(e.textContent).toLowerCase())&&
+                    ![...e.children].some(c=>wanted.includes(clean(c.textContent).toLowerCase())));
+                if(candidates.length===wanted.length&&new Set(candidates.map(kind)).size===wanted.length){
+                    cells=candidates;break;
+                }
+            }
+        }
+        if(cells.length!==wanted.length||new Set(cells.map(kind)).size!==wanted.length)return;
+        // Keep a shared size approximately 15% below v1.5's 9.5px.
+        // Explicit sizing also avoids different inherited sizes on nested labels.
+        const size='8px';
+        for(const c of cells){
+            if(c.matches('td,th')){
+                c.style.setProperty('padding-left','2px','important');
+                c.style.setProperty('padding-right','2px','important');
+                c.style.setProperty('vertical-align','middle','important');
+            }
+            c.classList.add('wpdb-reply-heading');
+            for(const e of [c,...c.querySelectorAll('*')]){
+                e.style.setProperty('font-size',size,'important');
+                e.style.setProperty('font-weight','700','important');
+                e.style.setProperty('line-height','1.2','important');
+                e.style.setProperty('white-space','normal','important');
+                e.style.setProperty('letter-spacing','normal','important');
+                e.style.setProperty('text-align','center','important');
+            }
+        }
+    }
+    function apply(){
+        const existing=document.querySelector('.wpdb-range');
+        if(existing){fitReplyHeadings(existing);return;}
+        const host=find();
+        if(!host)return;
+        const links=[...host.querySelectorAll('a[href]')];
+        const map=new Map();
+        for(const a of links){
+            const n=clean(a.textContent);
+            if(!days.includes(n)||map.has(n))return;
+            map.set(n,a);
+        }
+        if(map.size<6||map.size>7)return;
+        // Preserve the original URLs and anchor nodes. No new requests or handlers.
+        let selected=days.find(n=>!map.has(n));
+        if(!selected){
+            const marked=links.filter(a=>
+                a.matches('[aria-current]:not([aria-current="false"]),.current,.selected,.active,b a,strong a')||
+                a.querySelector('b,strong')||
+                parseInt(getComputedStyle(a).fontWeight,10)>=600);
+            if(marked.length===1)selected=clean(marked[0].textContent);
+        }
+        const range=document.createElement('span');
+        range.className='wpdb-range';
+        range.style.setProperty('display','flex','important');
+        range.style.setProperty('width','100%','important');
+        range.style.setProperty('justify-content','center','important');
+        range.style.setProperty('margin','0','important');
+        // If the selector is nested inside a dedicated cell, give its wrapper
+        // the full available width without altering adjacent reply columns.
+        const cell=host.closest('td,th');
+        if(cell&&clean(cell.textContent).toLowerCase()===expected.toLowerCase()){
+            cell.style.setProperty('text-align','center','important');
+            for(let p=host;p&&p!==cell;p=p.parentElement){
+                if(clean(p.textContent).toLowerCase()!==expected.toLowerCase())break;
+                p.style.setProperty('display','block','important');
+                p.style.setProperty('width','100%','important');
+                p.style.setProperty('box-sizing','border-box','important');
+            }
+        }
+        range.setAttribute('role','group');
+        range.setAttribute('aria-label','Recent activity date range');
+        const prefix=document.createElement('span');
+        prefix.className='wpdb-prefix';
+        prefix.textContent='Last';
+        prefix.setAttribute('aria-hidden','true');
+        range.append(prefix);
+        for(const n of days){
+            const a=map.get(n)||document.createElement('span');
+            // Parentheses are only decoration; preserve any nested link markup if possible.
+            if(clean(a.textContent)===n&&a.textContent.trim()!==n){
+                const walker=document.createTreeWalker(a,NodeFilter.SHOW_TEXT);
+                let node;
+                while((node=walker.nextNode()))node.nodeValue=node.nodeValue.replace(/[()]/g,'');
+            }
+            if(!map.has(n))a.textContent=n;
+            a.classList.add('wpdb-day');
+            if(n===selected){a.classList.add('wpdb-selected');if(!a.hasAttribute('aria-current'))a.setAttribute('aria-current','true');}
+            if(!a.hasAttribute('aria-label'))a.setAttribute('aria-label','Last '+n+(n==='1'?' day':' days'));
+            range.append(a);
+        }
+        const unit=document.createElement('span');
+        unit.className='wpdb-unit';
+        unit.textContent='days';
+        unit.setAttribute('aria-hidden','true');
+        range.append(unit);
+        host.replaceChildren(range);
+        fitReplyHeadings(range);
+    }
+    let frame=0;
+    function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;apply();});}
+    new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+    window.addEventListener('pageshow',schedule);
+    window.addEventListener('resize',schedule);
+    apply();
+    [100,350,800,1500].forEach(ms=>setTimeout(schedule,ms));
+})();
+} catch (error) {
+ console.error("WP+ Consolidated: Day-Bubbles",error);
+}
+
+
+// ===== Bundled: Centred-Category-Headings v1.12 =====
+if(wpLayoutEnabled('alignedActivity')) try {
+(function(){
+    'use strict';
+    if(!/^\/user\/\d+\/?$/.test(location.pathname)||document.getElementById('wpra-align-style'))return;
+    const style=document.createElement('style');
+    style.id='wpra-align-style';
+    style.textContent=
+      'html body table.wpra-align-table .wpra-title-cell{position:relative!important;text-align:left!important;padding-left:10px!important;text-indent:0!important;}' +
+      'html body table.wpra-align-table.wpct-has-pins .wpra-title-cell{padding-left:32px!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell .wpct-title{display:inline!important;float:none!important;width:auto!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;text-align:left!important;text-indent:0!important;box-sizing:border-box!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell .wpct-title.wpct-op,html body table.wpra-align-table .wpra-title-cell .wpct-title.wpct-op *{font-style:normal!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell .wpct-title.wpct-op::after{content:"OP";display:inline-block!important;vertical-align:baseline!important;margin-left:4px!important;padding:1px 4px!important;border-radius:4px!important;background:rgba(107,118,185,.15)!important;color:#555e8d!important;font:500 9px/1.25 system-ui,sans-serif!important;letter-spacing:0!important;text-decoration:none!important;white-space:nowrap!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell.wpct-op-under-pin .wpct-title.wpct-op::after{content:none!important;display:none!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell.wpct-op-under-pin::after{content:"OP";position:absolute!important;left:20px!important;top:min(var(--wpct-op-top,28px),calc(100% - 14px))!important;transform:translateX(-50%)!important;display:block!important;margin:0!important;padding:1px 3px!important;border-radius:4px!important;background:rgba(107,118,185,.15)!important;color:#555e8d!important;font:500 8px/1.25 system-ui,sans-serif!important;letter-spacing:0!important;white-space:nowrap!important;pointer-events:none!important;z-index:1;}' +
+      'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links{display:inline!important;clear:none!important;float:none!important;width:auto!important;max-width:none!important;margin:0 0 0 4px!important;padding:0!important;vertical-align:baseline!important;text-align:left!important;white-space:normal!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links a{display:inline!important;white-space:nowrap!important;vertical-align:baseline!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell button.wph-pin[data-wph-pin]{position:absolute!important;left:10px!important;width:20px!important;margin:0!important;padding:0!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell button.wph-pin[data-wph-pin][aria-pressed="true"] svg{border-radius:50%!important;background:rgba(212,180,119,.22)!important;outline:1.3px solid #a67d2d!important;outline-offset:1.7px!important;box-shadow:0 0 0 1.7px rgba(212,180,119,.22)!important;}' +
+      'html body table.wpra-align-table .wpra-category{text-align:center!important;padding-left:10px!important;padding-right:10px!important;text-indent:0!important;}' +
+      'html body table.wpra-align-table .wpra-category :is(a,div,span,b,strong){text-align:center!important;text-indent:0!important;margin-left:0!important;padding-left:0!important;}' +
+      'html body table.wpra-align-table .wpra-reply-heading,html body table.wpra-align-table .wpra-reply-heading *{font-size:8px!important;font-weight:700!important;line-height:1.2!important;text-align:center!important;white-space:normal!important;letter-spacing:normal!important;-webkit-text-size-adjust:none!important;text-size-adjust:none!important;}' +
+      'html body table.wpra-align-table .wpra-reply-heading{vertical-align:middle!important;padding-left:2px!important;padding-right:2px!important;}' +
+      'html body table.wpra-align-table .wpra-reply-value{text-align:center!important;vertical-align:middle!important;}';
+    (document.head||document.documentElement).appendChild(style);
+    const norm=s=>(s||'').replace(/\s+/g,'').toLowerCase();
+    const num=/^\d[\d,.]*[km]?$/i;
+    function headingKind(c){
+        const label=norm(c.textContent).replace(/[^a-z]/g,'');
+        if(c.classList.contains('wpco-heading')||label==='totalyours')return 'combined';
+        if(['totalreplies','total'].includes(label))return 'total';
+        if(['userreplies','yourreplies','user','yours'].includes(label))return 'user';
+        if(['last','lastreply','lastpost'].includes(label))return 'last';
+        return '';
+    }
+    function set(e,k,v){
+        if(e.style.getPropertyValue(k)!==v||e.style.getPropertyPriority(k)!=='important')
+            e.style.setProperty(k,v,'important');
+    }
+    function titleOf(row){
+        return [...row.querySelectorAll('a[href]')].find(a=>{
+            if(a.closest('tr')!==row||a.textContent.trim().length<3||
+               /^\[?(first|last|goto|new|next|previous|\d+)\]?$/i.test(a.textContent.trim()))return false;
+            try{const u=new URL(a.href);return u.origin===location.origin&&/^\/thread\/[^/]+\/?$/.test(u.pathname);}catch{return false;}
+        });
+    }
+    // Whirlpool uses italic titles for threads started by the profile owner.
+    // Detect its existing styling before replacing it; no requests or author lookups.
+    function italicStyle(e){
+        return /^(italic|oblique)(?:\s|$)/i.test(getComputedStyle(e).fontStyle);
+    }
+    function nativeStarter(title){
+        if(italicStyle(title))return true;
+        // Some native layouts put the italic marker inside the anchor.
+        // Require every meaningful text node to be italic, not just one word.
+        const walker=document.createTreeWalker(title,NodeFilter.SHOW_TEXT);
+        let seen=false;
+        while(walker.nextNode()){
+            const n=walker.currentNode;
+            if(!n.nodeValue.trim())continue;
+            seen=true;
+            if(!n.parentElement||!italicStyle(n.parentElement))return false;
+        }
+        return seen;
+    }
+    function markStarter(title){
+        if(!wpLayoutEnabled('opBadges'))return;
+        if(title.classList.contains('wpct-op')||!nativeStarter(title))return;
+        title.classList.add('wpct-op');
+        const name=title.getAttribute('aria-label')||title.textContent.trim();
+        title.setAttribute('aria-label',name+' — started by this profile owner (OP)');
+        // A CSS pseudo-element keeps the original link text and adjacent pin
+        // structure intact for the main build and its pin/link detection.
+    }
+    function at(row,index){
+        let n=0;
+        for(const c of row.cells){if(n===index&&c.colSpan===1)return c;n+=c.colSpan;}
+        return null;
+    }
+    function indexOf(c){
+        return [...c.parentElement.cells].slice(0,c.cellIndex).reduce((n,e)=>n+e.colSpan,0);
+    }
+    // Preserve the native category badge itself, including its colour, width
+    // and link. Reserve the unused part of the widest badge's slot as margin.
+    const tagBase=new WeakMap();
+    function categoryTag(title,cell){
+        const t=title.getBoundingClientRect(),c=cell.getBoundingClientRect();
+        if(!c.width||!t.height)return null;
+        const candidates=[...cell.querySelectorAll('a,span,div,small,b,strong,label,em')].filter(e=>{
+            if(e===title||e.contains(title)||title.contains(e)||
+                e.closest('button,.wpa-thread-links,.wph-pin')||e.querySelector('button,input,svg,img'))return false;
+            const label=e.textContent.trim();
+            if(!label||label.length>40||/^\[?(first|last|goto|new|next|previous|\d+)\]?$/i.test(label))return false;
+            if(e.matches('a[href]')){
+                try{if(/^\/(?:thread|user)\//.test(new URL(e.href).pathname))return false;}catch{return false;}
+            }
+            const b=e.getBoundingClientRect(),cs=getComputedStyle(e);
+            if(!b.width||!b.height||b.width>c.width*.48||b.height>Math.max(30,t.height))return false;
+            if(b.top>t.top+Math.min(12,t.height)||b.bottom<t.top-2||b.left<c.left+c.width*.48)return false;
+            const explicit=/\b(?:group|category|subforum|tag|forumgroup|threadgroup|groupname|subcategory)\b/i.test(String(e.className||''));
+            const rightFloat=cs.cssFloat==='right';
+            const tinted=cs.backgroundColor!=='transparent'&&cs.backgroundColor!=='rgba(0, 0, 0, 0)'&&cs.backgroundColor!==getComputedStyle(cell).backgroundColor;
+            const nearRight=c.right-b.right<=24||tagBase.has(e);
+            return (rightFloat||explicit||tinted)&&nearRight;
+        });
+        // Prefer the native right-floating wrapper when present; otherwise
+        // use the outermost qualifying badge so nested text isn't repositioned.
+        return candidates.find(e=>getComputedStyle(e).cssFloat==='right'&&!candidates.some(p=>p!==e&&p.contains(e)&&getComputedStyle(p).cssFloat==='right'))||
+            candidates.find(e=>!candidates.some(p=>p!==e&&p.contains(e)))||null;
+    }
+    function alignTags(data){
+        const tags=[];
+        for(const {title} of data){
+            const cell=title.closest('td,th');
+            if(!cell)continue;
+            const tag=categoryTag(title,cell);
+            if(!tag)continue;
+            if(!tagBase.has(tag)){
+                const cs=getComputedStyle(tag);
+                tagBase.set(tag,{right:parseFloat(cs.marginRight)||0,left:parseFloat(cs.marginLeft)||0,
+                    original:tag.style.getPropertyValue('margin-right'),priority:tag.style.getPropertyPriority('margin-right')});
+            }
+            const b=tag.getBoundingClientRect(),c=cell.getBoundingClientRect(),base=tagBase.get(tag);
+            // Recover the native right inset even after a previous pass.
+            const applied=(parseFloat(getComputedStyle(tag).marginRight)||0)-base.right;
+            tags.push({tag,cell,width:b.width,base,inset:c.right-b.right-applied});
+        }
+        if(tags.length<2)return;
+        const slot=Math.max(...tags.map(x=>x.width+x.inset));
+        for(const {tag,width,base,inset,cell} of tags){
+            // Don't force a wide slot onto a narrow viewport.
+            const extra=Math.max(0,slot-width-inset);
+            if(slot>cell.clientWidth*.48){
+                if(base.original)set(tag,'margin-right',base.original);
+                else tag.style.removeProperty('margin-right');
+                continue;
+            }
+            set(tag,'margin-right',(Math.round((base.right+extra)*100)/100)+'px');
+            tag.classList.add('wpct-aligned-tag');
+        }
+    }
+    function titleCentre(data){
+        // Keep category headings centred over the title column even when
+        // title text is left aligned or an individual title has a short width.
+        const centres=data.map(({title})=>{
+            const cell=title.closest('td,th');
+            if(!cell)return NaN;
+            const r=cell.getBoundingClientRect(),cs=getComputedStyle(cell);
+            if(!r.width)return NaN;
+            const left=r.left+(parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.paddingLeft)||0);
+            const right=r.right-(parseFloat(cs.borderRightWidth)||0)-(parseFloat(cs.paddingRight)||0);
+            return (left+right)/2;
+        }).filter(Number.isFinite).sort((a,b)=>a-b);
+        if(!centres.length)return null;
+        const m=Math.floor(centres.length/2);
+        return centres.length%2?centres[m]:(centres[m-1]+centres[m])/2;
+    }
+    function categoryPadding(left,right,target){
+        const base=10,width=right-left;
+        if(target===null||!Number.isFinite(target)||width<=0)return [base,base];
+        // A difference of twice the centre offset is needed in the padding.
+        // Limit adjustment on narrow layouts to preserve room for labels.
+        const shift=Math.max(-width*.20,Math.min(width*.20,target-(left+right)/2));
+        return [base+Math.max(0,2*shift),base+Math.max(0,-2*shift)].map(n=>Math.round(n*10)/10);
+    }
+    function align(table){
+        const rows=[...table.rows];
+        const head=rows.find(r=>{
+            const kinds=[...r.cells].map(headingKind);
+            return kinds.includes('last')&&(kinds.includes('combined')||(kinds.includes('total')&&kinds.includes('user')));
+        });
+        if(!head)return;
+        const combined=[...head.cells].some(c=>headingKind(c)==='combined');
+        const names=combined?['combined','last']:['total','user','last'];
+        const headings=names.map(n=>[...head.cells].find(c=>headingKind(c)===n));
+        if(headings.some(c=>!c||c.colSpan!==1))return;
+        const data=rows.map(r=>({row:r,title:titleOf(r)})).filter(x=>x.title);
+        if(!data.length)return;
+        table.classList.add('wpra-align-table');
+        // Reserve a shared pin gutter only on lists that actually contain pins.
+        // Re-evaluated on each pass, including when WP+ inserts pins after load.
+        const hasPins=data.some(({title})=>!!title.closest('td,th')?.querySelector('button.wph-pin[data-wph-pin]'));
+        table.classList.toggle('wpct-has-pins',hasPins);
+        const titlePadding=hasPins?'32px':'10px';
+        const indexes=headings.map(indexOf);
+        for(const c of headings){
+            c.classList.add('wpra-reply-heading');
+            set(c,'text-align','center');
+            set(c,'vertical-align','middle');
+            set(c,'padding-left','2px');
+            set(c,'padding-right','2px');
+        }
+        const bubbles=head.querySelector('.wpdb-range');
+        if(bubbles){
+            set(bubbles,'justify-content','flex-start');
+            set(bubbles,'padding-left','10px');
+            set(bubbles,'box-sizing','border-box');
+        }
+        const heading=[...document.querySelectorAll('h1,h2,h3,h4')].find(e=>norm(e.textContent)==='recentactivity');
+        if(heading){set(heading,'text-align','left');set(heading,'padding-left','10px');}
+        for(const {row,title} of data){
+            const cell=title.closest('td,th');
+            if(!cell)continue;
+            cell.classList.add('wpra-title-cell');
+            set(cell,'padding-left',titlePadding);
+            set(cell,'text-align','left');
+            set(cell,'text-indent','0px');
+            set(title,'margin-left','0px');
+            set(title,'padding-left','0px');
+            markStarter(title);
+            title.classList.add('wpct-title');
+            set(title,'text-align','left');
+            set(title,'display','inline');
+            set(title,'float','none');
+            set(title,'width','auto');
+            set(title,'min-width','0px');
+            set(title,'max-width','100%');
+            set(title,'margin-left','0px');
+            set(title,'margin-right','0px');
+            set(title,'align-self','stretch');
+            if(/flex/.test(getComputedStyle(title.parentElement).display)){
+                set(title,'flex','1 1 auto');
+            }
+            for(let p=title.parentElement;p&&p!==cell;p=p.parentElement){
+                set(p,'margin-left','0px');
+                set(p,'padding-left','0px');
+                set(p,'text-indent','0px');
+                set(p,'text-align','left');
+                const display=getComputedStyle(p).display;
+                if(/flex/.test(display))set(p,'justify-content','flex-start');
+                if(p.children.length===1&&p.contains(title)){
+                    set(p,'float','none');set(p,'width','auto');
+                    set(p,'margin-left','0px');set(p,'margin-right','0px');
+                }
+            }
+            for(const links of cell.querySelectorAll('.wpa-thread-links')){
+                // Main WP+ wraps the native links in a flex block. Keep that
+                // wrapper and its original links/pin, but let it flow inline.
+                set(links,'display','inline');set(links,'clear','none');
+                set(links,'float','none');set(links,'width','auto');
+                set(links,'margin','0 0 0 4px');set(links,'padding','0px');
+                set(links,'white-space','normal');set(links,'vertical-align','baseline');
+                set(links,'text-align','left');
+            }
+            const pin=cell.querySelector('button.wph-pin[data-wph-pin]');
+            const underPin=!!pin&&title.classList.contains('wpct-op');
+            cell.classList.toggle('wpct-op-under-pin',underPin);
+            if(pin){
+                set(pin,'left','10px');set(pin,'width','20px');set(pin,'margin','0px');
+                const line=title.getClientRects()[0],bounds=cell.getBoundingClientRect();
+                if(line){
+                    const top=Math.max(0,line.top-bounds.top-cell.clientTop+(line.height-22)/2);
+                    set(pin,'top',top.toFixed(2)+'px');
+                    if(underPin)set(cell,'--wpct-op-top',(top+21).toFixed(2)+'px');
+                }
+            }
+            for(const i of indexes.slice(0,combined?1:2)){
+                const c=at(row,i);
+                if(c&&(c.classList.contains('wpco-count')||num.test(c.textContent.trim()))){
+                    c.classList.add('wpra-reply-value');
+                    set(c,'text-align','center');set(c,'vertical-align','middle');
+                }
+            }
+        }
+        alignTags(data);
+        const target=titleCentre(data);
+        // Only section rows in this verified activity table. No colour,
+        // font-size, vertical spacing, row shape or column structure changes.
+        for(const row of rows){
+            if(row===head||titleOf(row))continue;
+            const cells=[...row.cells],populated=cells.filter(c=>c.textContent.trim());
+            if(populated.length!==1)continue;
+            const c=populated[0],label=c.textContent.trim();
+            if(!label||label.length>65||c.querySelector('button,input,form,.wpdb-range')||
+               (cells.length>1&&c.colSpan<2&&!c.querySelector('a[href*="/forum/"]')))continue;
+            c.classList.add('wpra-category');
+            const bounds=c.getBoundingClientRect();
+            const [leftPadding,rightPadding]=categoryPadding(bounds.left,bounds.right,target);
+            set(c,'text-align','center');set(c,'padding-left',leftPadding+'px');set(c,'padding-right',rightPadding+'px');set(c,'text-indent','0px');
+            for(const e of c.querySelectorAll('a,div,span,b,strong')){
+                set(e,'text-align','center');set(e,'text-indent','0px');set(e,'margin-left','0px');set(e,'margin-right','0px');set(e,'padding-left','0px');set(e,'padding-right','0px');
+                if(e.matches('a,div')&&e.textContent.trim()===label){
+                    set(e,'display','block');set(e,'width','auto');set(e,'float','none');
+                }
+            }
+        }
+    }
+    function apply(){for(const table of document.querySelectorAll('table'))align(table);}
+    let frame=0;
+    function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;apply();});}
+    new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+    window.addEventListener('pageshow',schedule);
+    window.addEventListener('resize',schedule);
+    apply();
+    [100,250,500,1000,1500,2500].forEach(ms=>setTimeout(schedule,ms));
+})();
+} catch (error) {
+ console.error("WP+ Consolidated: Centred-Category-Headings",error);
+}
+
+
+// ===== Bundled: Combined-Replies v1.3 =====
+if(wpLayoutEnabled('combinedReplies')) try {
+(function(){
+    'use strict';
+    if(!/^\/user\/\d+\/?$/.test(location.pathname)||document.getElementById('wpco-style'))return;
+    const style=document.createElement('style');
+    style.id='wpco-style';
+    style.textContent=
+      'html body table.wpco-table .wpco-count,html body table.wpco-table .wpco-heading{display:table-cell!important;visibility:visible!important;width:36px!important;min-width:0!important;max-width:48px!important;text-align:center!important;vertical-align:middle!important;box-sizing:border-box!important;white-space:nowrap!important;}' +
+      'html body table.wpco-table .wpco-stack{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;background:transparent!important;margin:0!important;padding:0!important;}' +
+      'html body table.wpco-table .wpco-total,html body table.wpco-table .wpco-total *{font-size:12px!important;line-height:1.2!important;font-weight:500!important;white-space:nowrap!important;}' +
+      'html body table.wpco-table .wpco-user,html body table.wpco-table .wpco-user *{font-size:10px!important;line-height:1.2!important;white-space:nowrap!important;}' +
+      'html body table.wpco-table .wpco-heading,html body table.wpco-table .wpco-heading *,html body table.wpco-table .wpco-last,html body table.wpco-table .wpco-last *{font-size:8px!important;font-weight:700!important;line-height:1.2!important;text-align:center!important;vertical-align:middle!important;}';
+    (document.head||document.documentElement).appendChild(style);
+    const norm=s=>(s||'').replace(/\s+/g,'').toLowerCase();
+    const count=/^(?:\d[\d,.]*[km]?|[-–—])?$/i;
+    const countText=c=>c.textContent.replace(/\s+/g,'').trim();
+    const countCell=c=>count.test(countText(c))&&!c.querySelector('input,button,select,textarea,form,img,svg');
+    const emptyCell=c=>!c.textContent.trim()&&!c.querySelector('a,button,input,select,textarea,form,img,svg');
+    function headingKind(c){
+        const label=norm(c.textContent).replace(/[^a-z]/g,'');
+        if(['totalreplies','total'].includes(label))return 'total';
+        if(['userreplies','yourreplies','yours','user'].includes(label))return 'user';
+        if(['last','lastreply','lastpost'].includes(label))return 'last';
+        return '';
+    }
+    let reason='Reply headings not found';
+    function indexOf(c){return [...c.parentElement.cells].slice(0,c.cellIndex).reduce((n,e)=>n+e.colSpan,0);}
+    function at(row,index){
+        let n=0;
+        for(const c of row.cells){if(n<=index&&index<n+c.colSpan)return c;n+=c.colSpan;}
+        return null;
+    }
+    function titleOf(row){
+        return [...row.querySelectorAll('a[href]')].find(a=>{
+            if(a.closest('tr')!==row||a.textContent.trim().length<3||
+                /^\[?(first|last|goto|new|next|previous|\d+)\]?$/i.test(a.textContent.trim()))return false;
+            try{const u=new URL(a.href);return u.origin===location.origin&&/^\/thread\/[^/]+\/?$/.test(u.pathname);}catch{return false;}
+        });
+    }
+    function part(cls,cell,label){
+        const span=document.createElement('span');span.className=cls;
+        span.title=label;span.setAttribute('aria-label',label+': '+cell.textContent.trim());
+        while(cell.firstChild)span.append(cell.firstChild);
+        return span;
+    }
+    function merge(table){
+        // Identify the native activity table by its headings and thread rows.
+        // Neither the alignment nor day-bubble preview is required.
+        if(table.classList.contains('wpco-table'))return;
+        const rows=[...table.rows];
+        const header=rows.find(r=>['total','user','last'].every(n=>[...r.cells].some(c=>headingKind(c)===n)));
+        if(!header)return;
+        const [total,user,last]=['total','user','last'].map(n=>[...header.cells].find(c=>headingKind(c)===n));
+        reason='Unexpected header structure';
+        if(!total||!user||total.colSpan!==1||user.colSpan!==1||total.nextElementSibling!==user||
+           total.querySelector('button,input,select,textarea,form')||user.querySelector('button,input,select,textarea,form')||
+           rows.some(r=>[...r.cells].some(c=>c.rowSpan!==1)))return;
+        const ti=indexOf(total),ui=indexOf(user);
+        const plan=[],spans=[],empty=[];
+        for(const [i,row] of rows.entries()){
+            if(row===header)continue;
+            const t=at(row,ti),u=at(row,ui);
+            if(!u)continue;
+            if(t&&t===u&&u.colSpan>1){spans.push(u);continue;}
+            const thread=titleOf(row)||[...row.querySelectorAll('a[href]')].find(a=>{
+                try{const link=new URL(a.href);return a.closest('tr')===row&&link.origin===location.origin&&/^\/thread\/[^/]+\/?$/.test(link.pathname);}catch{return false;}
+            });
+            if(!thread){
+                // Native section/header rows sometimes have a separate empty column.
+                // Preserve all text and links; only shrink spans or remove empty cells.
+                if(u.colSpan>1){spans.push(u);continue;}
+                if(emptyCell(u)){empty.push(u);continue;}
+                reason='Unexpected section row '+(i+1);return;
+            }
+            if(!t||t.colSpan!==1||u.colSpan!==1||t.nextElementSibling!==u||
+                !countCell(t)||!countCell(u)||(!countText(t)&&!countText(u))){
+                reason='Unexpected reply cells in row '+(i+1);return;
+            }
+            plan.push({t,u});
+        }
+        if(!plan.length){reason='No thread rows with reply counts found';return;}
+        const cols=[...table.querySelectorAll(':scope > colgroup > col,:scope > col')];
+        let col=null,offset=0;
+        for(const c of cols){const w=c.span||1;if(offset<=ui&&ui<offset+w){col=c;break;}offset+=w;}
+        if(cols.length&&!col){reason='Unexpected column definitions';return;}
+        table.classList.add('wpco-table');
+        if(col){if(col.span>1)col.span--;else col.remove();}
+        for(const c of spans)c.colSpan--;
+        for(const c of empty)c.remove();
+        const labels=document.createElement('span');labels.className='wpco-stack';
+        for(const name of ['Total','Yours']){const span=document.createElement('span');span.textContent=name;labels.append(span);}
+        total.replaceChildren(labels);
+        total.setAttribute('title','Total replies (top), user replies (bottom)');
+        total.setAttribute('aria-label','Total replies and user replies');
+        total.classList.remove('wpu-total-heading','wpu-reply-heading','wpu-reply-column');
+        total.classList.add('wpco-heading');
+        total.style.setProperty('display','table-cell','important');
+        user.remove();
+        last.classList.add('wpco-last');
+        for(const {t,u} of plan){
+            const stack=document.createElement('span');stack.className='wpco-stack';
+            stack.append(part('wpco-total',t,'Total replies'),part('wpco-user',u,'User replies'));
+            t.append(stack);t.classList.remove('wpu-reply-column');t.classList.add('wpco-count');
+            t.style.setProperty('display','table-cell','important');t.style.setProperty('visibility','visible','important');u.remove();
+        }
+        document.getElementById('wpco-diagnostic')?.remove();
+    }
+    function apply(){if(document.querySelector('table.wpco-table'))return;for(const t of document.querySelectorAll('table'))merge(t);}
+    // Apply immediately at document-end, rather than waiting for other previews.
+    // Keep retries for late markup; do not hide the page or change its scroll position.
+    let frame=0;
+    function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;apply();});}
+    function start(){
+        apply();
+        new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+        window.addEventListener('pageshow',schedule);
+        [100,250,500,1000,1500,2500,4000].forEach(ms=>setTimeout(schedule,ms));
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+} catch (error) {
+ console.error("WP+ Consolidated: Combined-Replies",error);
+}
+
+
+// ===== Bundled: Recent-Activity v1.5 =====
+if(wpLayoutEnabled('modernProfile')) try {
+(function () {
+    'use strict';
+    if (!/^\/user\/\d+\/?$/.test(location.pathname)) return;
+    const previousStyle=document.getElementById('wpram-style');
+    if(previousStyle?.dataset.wpramVersion==='1.5') return;
+    if(previousStyle) previousStyle.remove();
+    const style = document.createElement('style');
+    style.id = 'wpram-style';
+    style.dataset.wpramVersion='1.5';
+    style.textContent = `
+        html body .wpram-original { display:none!important; }
+        html body #wpram-profile {
+            box-sizing:border-box!important;
+            width:100%!important;
+            max-width:760px!important;
+            margin:12px auto 16px!important;
+            padding:0 8px!important;
+            font:14px/1.4 system-ui,sans-serif!important;
+            color:inherit!important;
+        }
+        html body #wpram-profile .wpram-card {
+            border:1px solid #80808038!important;
+            border-radius:13px!important;
+            background:var(--wpram-bg,rgba(128,128,128,.08))!important;
+            color:var(--wpram-fg,inherit)!important;
+            overflow:hidden!important;
+            box-shadow:0 2px 6px #0000000c!important;
+        }
+        html body #wpram-profile summary {
+            display:flex!important;align-items:center!important;
+            justify-content:space-between!important;
+            list-style:none!important;cursor:pointer!important;
+            padding:11px 13px!important;
+            font:650 16px/1.3 system-ui,sans-serif!important;
+            color:inherit!important;background:transparent!important;
+        }
+        #wpram-profile summary::-webkit-details-marker {display:none!important}
+        #wpram-profile .wpram-chevron {
+            display:inline-block;width:8px;height:8px;
+            border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+            transform:rotate(45deg);margin:0 4px 3px 10px;opacity:.65;
+        }
+        #wpram-profile details[open] .wpram-chevron {transform:rotate(225deg);margin-top:6px}
+        #wpram-profile .wpram-inner {padding:0 13px 13px}
+        #wpram-profile .wpram-header {
+            display:flex;align-items:center;gap:10px;
+            padding:9px 0 12px;border-top:1px solid #80808030;
+        }
+        #wpram-profile .wpram-avatar {
+            flex:0 0 36px;height:36px;border-radius:50%;
+            background:#80808020;display:grid;place-items:center;
+        }
+        #wpram-profile .wpram-avatar svg {width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6}
+        #wpram-profile .wpram-identity {flex:1;min-width:0;overflow-wrap:anywhere}
+        #wpram-profile .wpram-name {font-size:16px;font-weight:700;line-height:1.25}
+        #wpram-profile .wpram-status {font-size:12px;opacity:.75;margin-top:3px}
+        #wpram-profile .wpram-online,
+        #wpram-profile .wpram-offline {
+            display:inline-flex;align-items:center;gap:5px;
+            font-size:11px;white-space:nowrap;
+            border:1px solid #27904b55;border-radius:999px;padding:3px 7px;
+            background:#27904b12;color:inherit;
+        }
+        #wpram-profile .wpram-dot {width:7px;height:7px;border-radius:50%;background:#269548;flex:none}
+        #wpram-profile .wpram-grid {
+            display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+            gap:6px;
+        }
+        #wpram-profile .wpram-stat {
+            min-width:0;box-sizing:border-box;padding:8px 9px;
+            border:1px solid #80808025;border-radius:8px;
+            background:#8080800b;overflow-wrap:anywhere;
+        }
+        #wpram-profile .wpram-label {font-size:11px;opacity:.72;margin-bottom:3px}
+        #wpram-profile .wpram-value {font-size:13px;font-weight:600;line-height:1.3}
+        #wpram-profile .wpram-stat.wpram-key .wpram-value {font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+        #wpram-profile .wpram-full {grid-column:1/-1}
+        #wpram-profile a {overflow-wrap:anywhere}
+        #wpram-profile.wpram-other .wpram-aura-long .wpram-value {
+            font-size:13px!important;line-height:1.3!important;overflow-wrap:normal;word-break:normal;
+        }
+        #wpram-profile .wpram-offline {border-color:#d34b4b66;background:#d34b4b14}
+        #wpram-profile .wpram-offline .wpram-dot {background:#d34b4b}
+        #wpram-profile .wpram-last-seen {font-size:11px;opacity:.75;margin-top:4px;overflow-wrap:anywhere}
+        #wpram-profile.wpram-other .wpram-contact .wpram-value,
+        #wpram-profile.wpram-other .wpram-contact .wpram-value * {
+            font-size:12px!important;line-height:1.4!important;font-weight:500!important;
+        }
+        #wpram-profile.wpram-other .wpram-contact .wpram-value p {margin:3px 0!important}
+        #wpram-profile.wpram-other .wpram-messages .wpram-value {
+            display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+        }
+        html body .wpram-heading {font-size:20px!important;line-height:1.3!important;margin-block:12px 8px!important}
+        html body .wpram-category {
+            text-align:left!important;font:650 13px/1.3 system-ui,sans-serif!important;
+            padding:8px 12px!important;
+        }
+        html body .wpram-crumb {
+            font:400 12px/1.4 system-ui,sans-serif!important;
+            padding-block:6px!important;
+            overflow-wrap:anywhere!important;
+            background-image:none!important;
+        }
+    `;
+    (document.head || document.documentElement).append(style);
+    const norm = s => s.replace(/\s+/g,' ').trim();
+    const make = (tag,cls,value) => {
+        const e = document.createElement(tag);
+        if(cls) e.className = cls;
+        if(value != null) e.textContent = value;
+        return e;
+    };
+    const headingSelector = 'h1,h2,h3,h4,h5,h6';
+    function heading(label) {
+        return [...document.querySelectorAll(headingSelector)]
+            .find(e => norm(e.textContent).toLowerCase() === label.toLowerCase());
+    }
+    function dataAfter(h) {
+        if(!h) return null;
+        const elements = [...document.querySelectorAll(headingSelector+',table,dl')];
+        const start = elements.indexOf(h);
+        for(let i=start+1;i<elements.length;i++){
+            const e=elements[i];
+            if(e.matches(headingSelector)) return null;
+            if(e.closest('#wpram-profile,#wph-dashboard,#wpe-panel')) continue;
+            return e;
+        }
+        return null;
+    }
+    function readData(node) {
+        if(!node) return null;
+        const result=[];
+        if(node.matches('table')) {
+            for(const tr of [...node.rows]) {
+                if(tr.cells.length!==2) return null;
+                const [key,value]=tr.cells;
+                const label=norm(key.textContent).replace(/:\s*$/,'');
+                if(!label || !norm(value.textContent) && !value.querySelector('a,img')) return null;
+                if(value.querySelector('button,input,select,textarea,form,iframe')) return null;
+                result.push({label,value});
+            }
+        } else if(node.matches('dl')) {
+            const children=[...node.children];
+            if(children.length%2) return null;
+            for(let i=0;i<children.length;i+=2) {
+                const [key,value]=children.slice(i,i+2);
+                if(!key.matches('dt') || !value.matches('dd') || value.querySelector('button,input,select,textarea,form,iframe')) return null;
+                result.push({label:norm(key.textContent).replace(/:\s*$/,''),value});
+            }
+        }
+        return result.length ? result : null;
+    }
+    const keyOf = e => e.label.toLowerCase();
+    function valueInto(target,field) {
+        // Preserve the actual text, links and formatting, never invent values.
+        for(const child of field.value.childNodes) target.append(child.cloneNode(true));
+        for(const node of target.querySelectorAll('[id]')) node.removeAttribute('id');
+    }
+    function username(){
+        // Read the existing WP+ setup identity, only for the matching profile.
+        // Never guess a username from navigation links.
+        try {
+            const identity=JSON.parse(localStorage.getItem('wpmPublic_v1:identity'));
+            const id=location.pathname.replace(/\/$/,'').split('/').pop();
+            if(identity && identity.id===id && typeof identity.name==='string' &&
+                identity.name.trim().length>0 && identity.name.length<=100 &&
+                !/[\r\n]/.test(identity.name)) return identity.name.trim();
+        }catch{}
+        return '';
+    }
+    function cleanProfileName(value){
+        return norm(String(value||'').replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g,''))
+            .replace(/^Users(?:\s*[:/»›>]\s*|\s+)/i,'').trim();
+    }
+    function fixRenderedName(){
+        const el=document.querySelector('#wpram-profile.wpram-other .wpram-name');
+        if(!el)return;
+        const name=cleanProfileName(el.textContent);
+        if(name&&name!==el.textContent)el.textContent=name;
+    }
+    function otherUsername(){
+        const id=location.pathname.replace(/\/$/,'').split('/').pop();
+        const suffix=new RegExp('\\s*\\(#'+id+'\\)\\s*$');
+        const selectors='.breadcrumb,.breadcrumbs,#breadcrumb,#breadcrumbs,nav[aria-label="breadcrumb"],h1,h2,a,span,li,div';
+        const names=[];
+        for(const e of document.querySelectorAll(selectors)){
+            const text=norm(e.textContent||'');
+            if(!text||text.length>180||!suffix.test(text))continue;
+            let name=text.replace(suffix,'').split(/[»›]/).pop().trim();
+            name=cleanProfileName(name);
+            if(name&&name.length<=100&&!/^users$/i.test(name)){
+                const crumb=!!e.closest('.breadcrumb,.breadcrumbs,#breadcrumb,#breadcrumbs,nav[aria-label="breadcrumb"]')||/\bUsers\s*[»›]/i.test(text);
+                names.push({name,crumb});
+            }
+        }
+        const best=names.find(n=>n.crumb)||names[0];
+        if(best)return best.name;
+        const title=norm(document.title||'');
+        const m=title.match(new RegExp('^(.{1,100}?)\\s*\\(#'+id+'\\)(?:\\s*[-–|].*)?$'));
+        return m?cleanProfileName(m[1]):'';
+    }
+    function decorate(){
+        const recent=heading('Recent activity');
+        recent?.classList.add('wpram-heading');
+        if(!recent) return;
+        for(const table of document.querySelectorAll('table')){
+            if(!table.querySelector('button.wph-pin[data-wph-pin]')) continue;
+            for(const row of [...table.rows]){
+                if(row.cells.length!==1) continue;
+                const cell=row.cells[0];
+                const text=norm(cell.textContent);
+                if(cell.colSpan<2||!text||text.length>65||
+                    cell.querySelector('button,input')||/total replies|user replies|last \(/i.test(text)) continue;
+                cell.classList.add('wpram-category');
+            }
+        }
+        // Keep the original breadcrumb and its links, only restyle a clearly identified one.
+        for(const e of document.querySelectorAll('.breadcrumb,.breadcrumbs,#breadcrumb,#breadcrumbs,nav[aria-label="breadcrumb"]')){
+            if(/\busers\b/i.test(e.textContent) && norm(e.textContent).length<160) e.classList.add('wpram-crumb');
+        }
+    }
+    function theme(card,sample){
+        const css=getComputedStyle(sample);
+        const bg=css.backgroundColor;
+        if(bg && bg!=='transparent' && bg!=='rgba(0, 0, 0, 0)') card.style.setProperty('--wpram-bg',bg);
+        if(css.color) card.style.setProperty('--wpram-fg',css.color);
+    }
+    function build(){
+        decorate();
+        if(document.getElementById('wpram-profile')) {fixRenderedName();return;}
+        const about=heading('About this user');
+        const contact=heading('Contact');
+        const source=dataAfter(about);
+        const fields=readData(source);
+        if(!about||!fields||!fields.some(x=>keyOf(x)==='status')||!fields.some(x=>keyOf(x)==='post count')) return;
+        const contactSource=dataAfter(contact);
+        const contactFields=readData(contactSource);
+        const all=[...fields,...(contactFields||[])];
+        const status=all.find(x=>keyOf(x)==='status');
+        const online=all.find(x=>keyOf(x)==='online');
+        const isOnline=online && /^user is online now\.?$/i.test(norm(online.value.textContent));
+        const ownName=username();
+        const other=!ownName;
+        const offlineText=online&&!isOnline?norm(online.value.textContent):'';
+        const lastSeen=offlineText.match(/^user was last online\s+(.+?)\.?$/i);
+        const offlineBadge=!!lastSeen||/^user is (?:currently )?offline\.?$/i.test(offlineText);
+        const wrapper=make('section',other?'wpram-other':null);wrapper.id='wpram-profile';
+        const details=make('details','wpram-card');
+        try{details.open=localStorage.getItem('wpRecentActivityProfileCollapsed_v2')==='0';}catch{details.open=false;}
+        details.addEventListener('toggle',()=>{
+            if(!wpLayoutEnabled('collapsibleProfile'))return;
+            try{localStorage.setItem('wpRecentActivityProfileCollapsed_v2',details.open?'0':'1');}catch{}
+        });
+        const summary=make('summary',null,'About this user');
+        if(!wpLayoutEnabled('collapsibleProfile')){details.open=true;summary.addEventListener('click',e=>e.preventDefault());}
+        summary.append(make('span','wpram-chevron'));
+        const inner=make('div','wpram-inner');
+        const header=make('div','wpram-header');
+        const avatar=make('div','wpram-avatar');
+        avatar.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>';
+        const identity=make('div','wpram-identity');
+        const name=ownName||cleanProfileName(otherUsername())||('User #'+location.pathname.replace(/\/$/,'').split('/').pop());
+        if(name) identity.append(make('div','wpram-name',name));
+        const statusValue=make('div',name?'wpram-status':'wpram-name');
+        valueInto(statusValue,status);identity.append(statusValue);
+        if(lastSeen)identity.append(make('div','wpram-last-seen','Last seen '+lastSeen[1]));
+        header.append(avatar,identity);
+        if(isOnline||offlineBadge){
+            const badge=make('span',isOnline?'wpram-online':'wpram-offline',isOnline?'Online':'Offline');
+            badge.prepend(make('span','wpram-dot'));
+            badge.title=norm(online.value.textContent);header.append(badge);
+        }
+        const grid=make('div','wpram-grid');
+        const rank=e=>({'post count':0,'aura':1,'city':2,'joined':3}[keyOf(e)]??4);
+        for(const field of all.filter(e=>e!==status&&!((isOnline||offlineBadge)&&e===online)).sort((a,b)=>rank(a)-rank(b))){
+            const key=keyOf(field);
+            const primary=key==='post count'||key==='aura';
+            const item=make('div','wpram-stat'+(primary?' wpram-key':'')+(rank(field)===4?' wpram-full':''));
+            const messageField=/^private\s*messages$/.test(key);
+            if(other&&contactFields?.includes(field))item.classList.add('wpram-contact');
+            if(other&&messageField)item.classList.add('wpram-contact','wpram-messages');
+            item.append(make('div','wpram-label',({'city':'Location','joined':'Member since'}[key]||(messageField?'Private messages':field.label))));
+            const value=make('div','wpram-value');
+            const raw=norm(field.value.textContent);
+            if(other&&key==='aura'&&raw.length>10)item.classList.add('wpram-aura-long');
+            if(key==='post count' && /^\d+$/.test(raw)) value.textContent=Number(raw).toLocaleString('en-AU');
+            else if(other&&messageField){
+                const links=[...field.value.querySelectorAll('a[href]')];
+                const remainder=field.value.cloneNode(true);
+                remainder.querySelectorAll('a,br').forEach(e=>e.remove());
+                if(links.length&&!norm(remainder.textContent)){
+                    for(const a of links){
+                        const copy=a.cloneNode(true);
+                        copy.removeAttribute('id');
+                        copy.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+                        value.append(copy);
+                    }
+                }else valueInto(value,field);
+            } else valueInto(value,field);
+            item.append(value);grid.append(item);
+        }
+        inner.append(header,grid);details.append(summary,inner);wrapper.append(details);
+        theme(wrapper,fields[0].value);
+        about.before(wrapper);
+        about.classList.add('wpram-original');
+        source.classList.add('wpram-original');
+        if(contactFields&&contactSource!==source){contact.classList.add('wpram-original');contactSource.classList.add('wpram-original');}
+    }
+    let frame=0;
+    function schedule(){
+        if(frame)return;
+        frame=requestAnimationFrame(()=>{frame=0;build();});
+    }
+    new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+    window.addEventListener('pageshow',schedule);
+    [0,100,350,800,1500,2500].forEach(ms=>setTimeout(schedule,ms));
+})();
+} catch (error) {
+ console.error("WP+ Consolidated: Recent-Activity",error);
+}
+
+
+// ===== Bundled: Left-Pin v1.0 =====
+if(wpLayoutEnabled('alignedActivity')) try {
+(function () {
+    'use strict';
+    if (!/^\/user\/\d+\/?$/.test(location.pathname)) return;
+    const style = document.createElement('style');
+    style.textContent = `
+        html body .wplp-cell {
+            position: relative !important;
+            padding-left: calc(var(--wplp-base, 8px) + 22px) !important;
+        }
+        html body .wplp-cell .wpa-thread-links {
+            position: static !important;
+        }
+        html body .wplp-cell button.wph-pin.wplp-pin[data-wph-pin] {
+            position: absolute !important;
+            left: var(--wplp-base, 8px) !important;
+            top: var(--wplp-top, 8px) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 20px !important;
+            height: 22px !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            opacity: 0.7;
+            z-index: 1;
+        }
+        html body .wplp-cell button.wplp-pin svg {
+            width: 12px !important;
+            height: 12px !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+        }
+        html body .wplp-cell button.wplp-pin[aria-pressed="true"] {
+            opacity: 1;
+            color: #a67d2d !important;
+        }
+        html body .wplp-cell button.wplp-pin:active {
+            opacity: 1;
+        }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+    function apply() {
+        document.querySelectorAll('button.wph-pin[data-wph-pin]').forEach(pin => {
+            const row = pin.closest('tr, li');
+            if (!row || row.closest('#wph-dashboard')) return;
+            const id = pin.dataset.wphPin;
+            const title = [...row.querySelectorAll('a[href]')].find(a => {
+                try {
+                    const url = new URL(a.href);
+                    return url.pathname.replace(/\/$/, '') === '/thread/' + id &&
+                        a.textContent.trim().length >= 3 &&
+                        !/^\[?(first|last|goto|new|next|previous|\d+)\]?$/i.test(a.textContent.trim());
+                } catch { return false; }
+            });
+            if (!title) return;
+            const cell = title.closest('td') || title.parentElement;
+            if (!cell || !cell.contains(pin)) return;
+            if (!cell.classList.contains('wplp-cell')) {
+                const padding = parseFloat(getComputedStyle(cell).paddingLeft) || 0;
+                cell.style.setProperty('--wplp-base', padding + 'px');
+                cell.classList.add('wplp-cell');
+            }
+            pin.classList.add('wplp-pin');
+            const firstLine = title.getClientRects()[0];
+            if (!firstLine) return;
+            const bounds = cell.getBoundingClientRect();
+            const top = Math.max(0, firstLine.top - bounds.top - cell.clientTop + (firstLine.height - 22) / 2);
+            pin.style.setProperty('--wplp-top', top + 'px');
+        });
+    }
+    let frame = 0;
+    function schedule() {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            apply();
+        });
+    }
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', schedule);
+    window.addEventListener('pageshow', schedule);
+    [0, 100, 350, 800, 1500, 2500].forEach(ms => setTimeout(schedule, ms));
+})();
+} catch (error) {
+ console.error("WP+ Consolidated: Left-Pin",error);
+}
+
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startCompanions,{once:true});
+else startCompanions();
 })();

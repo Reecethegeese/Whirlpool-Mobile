@@ -1,6 +1,6 @@
 # Whirlpool+ Mobile
 
-**Public Beta 3.1 — v1.0.1-beta.1**
+**Public Beta 4 — v1.0.2-beta.1**
 
 An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver a cleaner, more modern and customisable browsing experience while preserving Whirlpool's core functionality.
 
@@ -15,6 +15,18 @@ Use the **Install update** button in WP+ → Software updates when a newer relea
 If switching from a manually installed version, disable the old userscript before installing from the link. Once the new installation is working, you can remove the old script. Back up your WP+ settings first if desired.
 
 Other compatible mobile userscript managers, such as Tampermonkey, may also support this installation link. Soul Browser is currently the tested browser. Manual TXT and JS downloads remain available on the [releases page](https://github.com/Reecethegeese/Whirlpool-Mobile/releases/latest).
+
+## What’s new in Public Beta 4
+
+- Redesigned thread toolbar, pagination, post footer and Recent Activity layout.
+- Modern profiles with collapsible details and matching online/offline badges; last-seen information is retained where available.
+- Combined reply counts, day-range bubbles, aligned categories, thread starter badges and left-hand pins.
+- Reorganised settings with individual layout and footer controls; footer preferences are now included in backups.
+- Improved first-run setup with automatic user ID detection where available. Existing public beta users retain their identity and saved settings in the same browser profile.
+- Whole-thread search: searches only the open thread, one request at a time, with a 1.2-second delay; confirmation above 50 pages, temporary in-memory cache, no background indexing, and a Stop button.
+- New-user defaults: Roboto 15 px, 5 px light-blue own-post and magenta favourite borders, and profanity display off. Existing saved preferences are preserved.
+- External-media compatibility (Disable Whirlpool CSP) is enabled by default for new users; this reduces site security and can be switched off in WP+ Media settings. Existing CSP preferences are retained.
+- Private reply-sound experiment and temporary diagnostic messages removed.
 
 ## What’s new in Public Beta 3.1
 
@@ -93,7 +105,7 @@ Other compatible mobile userscript managers, such as Tampermonkey, may also supp
 5. Paste the complete script and save it.
 6. Enable the userscript.
 7. Open Whirlpool Forums.
-8. Enter your Whirlpool username and numeric user ID when prompted.
+8. Enter your public Whirlpool display name when prompted. WP+ attempts to detect your numeric user ID; use your own profile or enter the ID manually if necessary. No password is required. Existing users with saved identity skip this setup.
 
 If you’re upgrading manually, replace the existing script in the same browser profile. For URL-based installations, use the one-click link above again. Your settings, themes, saved posts and pinned discussions are kept in browser storage. Use only one copy of the script and disable any other Whirlpool+ scripts.
 
@@ -112,8 +124,8 @@ Compatibility outside Soul Browser has not been fully tested.
 - No external libraries required.
 - Preferences, profile details and drafts are stored in your browser.
 - External media loading is optional and contacts external media providers.
-- Content Security Policy is not disabled by default.
-- Disabling Content Security Policy reduces website security and is not recommended.
+- New installations enable Disable Whirlpool CSP for external media by default. This changes a site-wide cookie and reduces website security; turn it off under Media to retain Whirlpool’s CSP. Existing saved choices are preserved.
+- Whole-thread search only requests pages from the thread you explicitly search. It does not run in the background; requests are sequential and cached temporarily in memory.
 
 ## Feedback
 

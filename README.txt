@@ -1,5 +1,16 @@
-WHIRLPOOL+ MOBILE — PUBLIC BETA 3.1 (v1.0.1-beta.1)
+WHIRLPOOL+ MOBILE — PUBLIC BETA 4 (v1.0.2-beta.1)
 Unofficial mobile-only userscript. No affiliation with Whirlpool or other WP+ projects.
+
+WHAT'S NEW IN BETA 4
+- Redesigned thread toolbar, pagination, post footer and Recent Activity layout.
+- Modern profiles with collapsible details and matching online/offline badges; last-seen information is retained where available.
+- Combined reply counts, day-range bubbles, aligned categories, thread starter badges and left-hand pins.
+- Reorganised settings with individual layout and footer controls; footer preferences are now included in backups.
+- Improved first-run setup with automatic user ID detection where available. Existing public beta users retain their identity and saved settings in the same browser profile.
+- Whole-thread search: searches only the open thread, one request at a time, with a 1.2-second delay; confirmation above 50 pages, temporary in-memory cache, no background indexing, and a Stop button.
+- New-user defaults: Roboto 15 px, 5 px light-blue own-post and magenta favourite borders, and profanity display off. Existing saved preferences are preserved.
+- External-media compatibility (Disable Whirlpool CSP) is enabled by default for new users; this reduces site security and can be switched off in WP+ Media settings. Existing CSP preferences are retained.
+- Private reply-sound experiment and temporary diagnostic messages removed.
 
 WHAT'S NEW IN BETA 3.1
 - New Install update button in the WP+ Software updates section when a newer release is detected.
@@ -27,10 +38,10 @@ OTHER MOBILE BROWSERS: Import the .user.js file into a compatible userscript man
 
 UPGRADING FROM AN EARLIER BETA: Replace the existing userscript in the same browser profile to keep settings, themes, saved posts and pinned discussions. Published releases are available at https://github.com/Reecethegeese/Whirlpool-Mobile/releases.
 
-FIRST RUN: Enter your own username and numeric ID from your Whirlpool profile URL (/user/12345). No password is required. Save and reload. To edit later, WP+ > My posts > Change profile details.
+FIRST RUN: Enter your public display name. WP+ attempts to find your user ID from profile links; use your profile or manually enter your numeric ID if necessary. Existing users with saved identity skip setup. No password is required. Save and reload. To edit later, WP+ > My posts > Change profile details.
 
-TEST CHECKLIST: Check your own post border, Quoted You label, Recent Activity opens your own profile, block/favourite lists start empty, theme saves on refresh, Group selector filters, and User Replies column appears in portrait. On a multi-page thread, check the top page count, slider, arrows, native footer and swipe gestures. Check that Watched Threads opens from the dashboard when signed in. Test both orientations. Check draft/save/pin features with non-sensitive test data. If anything fails, disable this beta, re-enable your previous scripts and refresh. Public beta uses separate browser storage keys from other editions. Keep site data to retain your settings. CSP is a site-wide cookie: leave Disable Whirlpool CSP off while testing. No account settings are imported automatically. Imported backups may contain personal information; never distribute a personal backup.
+TEST CHECKLIST: Check your own post border, Quoted You label, Recent Activity opens your own profile, block/favourite lists start empty, theme saves on refresh, Group selector filters, and User Replies column appears in portrait. On a multi-page thread, check the top page count, slider, arrows, native footer and swipe gestures. Check that Watched Threads opens from the dashboard when signed in. Test both orientations. Check draft/save/pin features with non-sensitive test data. If anything fails, disable this beta, re-enable your previous scripts and refresh. Public beta uses separate browser storage keys from other editions. Keep site data to retain your settings. CSP is a site-wide cookie: new users have Disable Whirlpool CSP enabled for external media, which reduces website security; switch it off under Media if desired. Existing saved CSP preferences are retained. No account settings are imported automatically. Imported backups may contain personal information; never distribute a personal backup.
 
 PRIVACY: No hardcoded personal accounts or default user lists. Profile details and settings are stored in browser site storage, not a private vault; other scripts on the same origin may be able to access them. No added telemetry or central server. Optional update checks contact the public GitHub Releases API without sending your Whirlpool profile or settings. Existing external media features may contact external hosts if used. Sharing a script cannot guarantee anonymous distribution. Only distribute the clean files, not your backup or screenshots with personal details.
 
-VALIDATION: Beta 3.1 passes JavaScript syntax validation. Test installation, backup/restore, update checking and signed-in use on your mobile browser. This is a public beta.
+VALIDATION: Beta 4 passes JavaScript syntax validation. Test installation, backup/restore, update checking and signed-in use on your mobile browser. This is a public beta.
