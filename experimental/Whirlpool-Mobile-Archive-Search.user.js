@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 1.0
+// @version 1.1
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -53,16 +53,23 @@ function archiveURL(value,base=here){
  try{
  const u=new URL(value,base);
  if(u.origin!==here.origin||u.search||u.hash)return null;
- return u.pathname==='/archive/'+thread||u.pathname==='/archive/'+thread+'-1'?u:null;
+ const m=u.pathname.match(/^\/archive\/([a-z0-9]+)(?:-([1-9]\d*))?\/?$/i);
+ return m?.[1]===thread?u:null;
  }catch{return null;}
 }
 function findArchive(){
  for(const a of $$('a[href]')){
  if(a.closest('.reply,#wpe-panel,#wpa-archive-search,form'))continue;
  const u=archiveURL(a.getAttribute('href'));
- if(u&&/archive/i.test(normal(a.textContent)+' '+(a.title||'')+' '+(a.getAttribute('aria-label')||'')))return u;
+ if(u)return u;
  }
  return null;
+}
+function smallThread(){
+ const text=$('.wpp-current')?.textContent.replace(/,/g,'')||'';
+ const count=text.match(/\d+\s*\/\s*(\d+)/);
+ if(count)return Number(count[1])<=10;
+ return false; // Fail closed when the actual page count is unknown.
 }
 let archive=null,cache=null,attempted=false,requests=0,bytes=0,loadMs=0,controller=null,busy=false,dialog,query,author,quotes,search,stop,status,results;
 function hasMore(root,url){
@@ -74,7 +81,8 @@ function hasMore(root,url){
 async function getArchive(){
  if(cache)return cache;
  if(attempted)throw Error('One archive request per page load. No automatic retries.');
- if(!archive)throw Error('Whirlpool has not provided a public archive link for this thread.');
+ if(!smallThread())throw Error('Initial test is limited to public threads of 10 normal pages or fewer.');
+ if(!archive){if(!confirm('Is this a publicly visible thread? Test one archive request without login credentials?'))throw Error('Cancelled.');archive=new URL('/archive/'+thread,here.origin);}
  const now=Date.now(),key='wpArchiveTestLastRequest';
  try{const previous=Number(sessionStorage.getItem(key)||0);if(now-previous<60000)throw Error('Limited test: wait at least 60 seconds between archive requests.');sessionStorage.setItem(key,String(now));}catch(e){if(e.message?.startsWith('Limited test:'))throw e;throw Error('Session storage unavailable; request not made.');}
  attempted=true;requests++;
@@ -93,7 +101,7 @@ async function getArchive(){
  // Template contents are inert and never attached to the live document.
  const template=document.createElement('template');template.innerHTML=html;
  const root=template.content;
- const back=$$('a[href]',root).some(a=>{try{const u=new URL(a.getAttribute('href'),archive);return u.origin===here.origin&&u.pathname.replace(/\/$/,'')==='/thread/'+thread&&/standard view/i.test(a.textContent);}catch{return false;}});
+ const back=$$('a[href]',root).some(a=>{try{const u=new URL(a.getAttribute('href'),archive);return u.origin===here.origin&&u.pathname.replace(/\/$/,'')==='/thread/'+thread&&!a.closest('.reply');}catch{return false;}});
  if(!back||!$('.reply .replytext',root))throw Error('Unrecognised archive markup. No other pages requested.');
  const blocked=blockList();
  const withQuotes=extract(root,1,archive,blocked,true),withoutQuotes=extract(root,1,archive,blocked,false);
@@ -123,13 +131,13 @@ async function run(){
 function open(){
  if(!dialog){
  dialog=mk('dialog');dialog.id='wpa-archive-search';
- const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.0'),close);
+ const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.1'),close);
  query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
  author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
  quotes=mk('input');quotes.type='checkbox';const label=mk('label');label.append(quotes,' Include quoted text');
  search=btn('Search archive',run);stop=btn('Stop',()=>controller?.abort());stop.disabled=true;
  const actions=mk('div',null,'wpa-archive-actions');actions.append(search,stop);
- status=mk('p','Limited test: one public archive document per visit. Repeat searches use memory only. No standard-page scraping.');status.setAttribute('role','status');
+ status=mk('p','Limited test: public threads up to 10 normal pages; one archive document per visit. Repeat searches use memory only.');status.setAttribute('role','status');
  results=mk('div',null,'wpa-archive-results');dialog.append(head,query,author,label,actions,status,results);
  document.body.append(dialog);dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
  query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();}});
@@ -161,9 +169,9 @@ function mount(){
  archive=findArchive();
  const entry=mk('div');entry.id='wpa-archive-entry';
  const button=btn('⌕ Search archive',open);button.id='wpa-archive-button';
- if(!archive){button.disabled=true;button.textContent='Archive unavailable';button.title='No public archive link exposed by Whirlpool.';}
+ if(!smallThread()){button.disabled=true;button.textContent='Archive test: small threads only';button.title='Initial testing is limited to 10 normal pages or fewer.';}
  entry.append(button);first.before(entry);
 }
-mount();setTimeout(()=>{if(!archive){const found=findArchive();if(found){archive=found;const b=$('#wpa-archive-button');if(b){b.disabled=false;b.textContent='⌕ Search archive';}}}mount();},800);
+mount();[800,2000].forEach(ms=>setTimeout(()=>{archive=findArchive()||archive;const b=$('#wpa-archive-button');if(b&&smallThread()){b.disabled=false;b.textContent='⌕ Search archive';}mount();},ms));
 window.addEventListener('pagehide',()=>controller?.abort());
 })();
