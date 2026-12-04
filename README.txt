@@ -1,5 +1,10 @@
-WHIRLPOOL+ MOBILE — PUBLIC BETA 4 (v1.0.2-beta.1)
+WHIRLPOOL+ MOBILE — PUBLIC BETA 4.1 (v1.0.2-beta.2)
 Unofficial mobile-only userscript. No affiliation with Whirlpool or other WP+ projects.
+
+WHAT'S NEW IN BETA 4.1
+- Removed thread search following moderator feedback.
+- Improved update checking with fallback and manual links.
+- Existing settings retained.
 
 WHAT'S NEW IN BETA 4
 - Redesigned thread toolbar, pagination, post footer and Recent Activity layout.
@@ -7,7 +12,7 @@ WHAT'S NEW IN BETA 4
 - Combined reply counts, day-range bubbles, aligned categories, thread starter badges and left-hand pins.
 - Reorganised settings with individual layout and footer controls; footer preferences are now included in backups.
 - Improved first-run setup with automatic user ID detection where available. Existing public beta users retain their identity and saved settings in the same browser profile.
-- Whole-thread search: searches only the open thread, one request at a time, with a 1.2-second delay; confirmation above 50 pages, temporary in-memory cache, no background indexing, and a Stop button.
+- Whole-thread search was introduced in Beta 4 and removed in Beta 4.1.
 - New-user defaults: Roboto 15 px, 5 px light-blue own-post and magenta favourite borders, and profanity display off. Existing saved preferences are preserved.
 - External-media compatibility (Disable Whirlpool CSP) is enabled by default for new users; this reduces site security and can be switched off in WP+ Media settings. Existing CSP preferences are retained.
 - Private reply-sound experiment and temporary diagnostic messages removed.
