@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Centred Category Headings Preview
 // @namespace    wp-plus-preview
-// @version      1.1
+// @version      1.2
 // @description  Centre Recent Activity category headings and thread titles; replaces Alignment Preview while testing
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -50,6 +50,24 @@
     }
     function indexOf(c){
         return [...c.parentElement.cells].slice(0,c.cellIndex).reduce((n,e)=>n+e.colSpan,0);
+    }
+    function titleCentre(data){
+        // Use the centre of the laid-out title blocks, not the whole table.
+        // A median avoids a single unusual row moving every category.
+        const centres=data.map(({title})=>title.getBoundingClientRect())
+            .filter(r=>r.width>0&&Number.isFinite(r.left)&&Number.isFinite(r.right))
+            .map(r=>(r.left+r.right)/2).sort((a,b)=>a-b);
+        if(!centres.length)return null;
+        const m=Math.floor(centres.length/2);
+        return centres.length%2?centres[m]:(centres[m-1]+centres[m])/2;
+    }
+    function categoryPadding(left,right,target){
+        const base=10,width=right-left;
+        if(target===null||!Number.isFinite(target)||width<=0)return [base,base];
+        // A difference of twice the centre offset is needed in the padding.
+        // Limit adjustment on narrow layouts to preserve room for labels.
+        const shift=Math.max(-width*.20,Math.min(width*.20,target-(left+right)/2));
+        return [base+Math.max(0,2*shift),base+Math.max(0,-2*shift)].map(n=>Math.round(n*10)/10);
     }
     function align(table){
         const rows=[...table.rows];
@@ -129,6 +147,7 @@
                 }
             }
         }
+        const target=titleCentre(data);
         // Only section rows in this verified activity table. No colour,
         // font-size, vertical spacing, row shape or column structure changes.
         for(const row of rows){
@@ -139,7 +158,9 @@
             if(!label||label.length>65||c.querySelector('button,input,form,.wpdb-range')||
                (cells.length>1&&c.colSpan<2&&!c.querySelector('a[href*="/forum/"]')))continue;
             c.classList.add('wpra-category');
-            set(c,'text-align','center');set(c,'padding-left','10px');set(c,'padding-right','10px');set(c,'text-indent','0px');
+            const bounds=c.getBoundingClientRect();
+            const [leftPadding,rightPadding]=categoryPadding(bounds.left,bounds.right,target);
+            set(c,'text-align','center');set(c,'padding-left',leftPadding+'px');set(c,'padding-right',rightPadding+'px');set(c,'text-indent','0px');
             for(const e of c.querySelectorAll('a,div,span,b,strong')){
                 set(e,'text-align','center');set(e,'text-indent','0px');set(e,'margin-left','0px');set(e,'margin-right','0px');set(e,'padding-left','0px');set(e,'padding-right','0px');
                 if(e.matches('a,div')&&e.textContent.trim()===label){
