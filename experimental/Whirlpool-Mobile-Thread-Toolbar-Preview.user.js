@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Experimental — Thread Toolbar Preview
-// @version 1.4.1
+// @version 1.4.2
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
 // @run-at document-end
@@ -290,8 +290,9 @@ html body .wps-preview-toolbar .wps-nav-row{margin:0!important;padding:4px!impor
 html body .wps-preview-toolbar .wps-nav-row .wpp-pagination.wps-middle{gap:2px!important}
 html body .wps-preview-toolbar .wps-nav-row .wpp-pagination.wps-middle > button:not(.wpp-current){min-width:19px!important;padding:3px 3px!important}
 html body .wps-preview-toolbar .wps-nav-row .wpp-pagination.wps-middle > .wpp-current{padding:5px 5px!important}
-html body .wps-preview-toolbar .wps-nav-row .wps-nav-side > *{max-width:100%!important;min-width:0!important}
+html body .wps-preview-toolbar .wps-nav-row .wps-nav-side > *{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
 html body .wps-preview-toolbar .wps-nav-row .wps-preview-control{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;box-sizing:border-box!important;min-height:29px!important;padding:4px 4px!important;margin:0!important;white-space:nowrap!important;font:600 11px/1.2 system-ui,sans-serif!important;border-radius:7px!important}
+html body .wps-preview-toolbar .wps-nav-row :is(.wps-preview-pin,.wps-preview-reply){width:100%!important;max-width:100%!important;min-width:0!important;height:29px!important;min-height:29px!important;box-sizing:border-box!important}
 html body .wps-preview-toolbar .wps-preview-pin svg{width:13px!important;height:13px!important;flex:none!important}
 html body .wps-preview-toolbar .wps-preview-reply{background:var(--wps-reply-bg,#6069a4)!important;color:var(--wps-reply-fg,white)!important}
 #wps-thread-search{width:min(94vw,580px)!important;max-height:86vh!important;overflow:auto!important;box-sizing:border-box!important;border:1px solid #80808088!important;border-radius:16px!important;background:#20242c!important;color:#f3f5f8!important;color-scheme:dark!important;padding:15px!important;font:15px/1.45 system-ui,sans-serif!important;overscroll-behavior:contain}
