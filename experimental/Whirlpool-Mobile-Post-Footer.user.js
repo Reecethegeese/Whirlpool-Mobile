@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Post Footer Icons Preview
 // @namespace    wp-plus-preview
-// @version      1.8
+// @version      1.9
 // @description  Compact post footer with icons; hide URL when Share is available
 // @match        https://forums.whirlpool.net.au/thread/*
 // @grant        none
@@ -153,7 +153,7 @@ function apply(post){
   const button=document.createElement('button');button.type='button';button.className='wpf-new-action';button.dataset.kind=kind;
   const caption=document.createElement('span');button.append(icon(kind),caption);
   const muted=by.get('herring');
-  button.style.setProperty('--wpf-color',['save','share'].includes(kind)?(muted?getComputedStyle(muted).color:getComputedStyle(source).color):getComputedStyle(original).color);
+  button.style.setProperty('--wpf-color',kind==='quote'?getComputedStyle(by.get('reply')).color:['save','share'].includes(kind)?(muted?getComputedStyle(muted).color:getComputedStyle(source).color):getComputedStyle(original).color);
   button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(original.isConnected)original.click();});
   row.append(button);actions.push({kind,original,button,caption});
  }
