@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Experimental — Thread Toolbar Preview
-// @version 1.4.2
+// @version 1.4.3
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
 // @run-at document-end
@@ -286,15 +286,17 @@ html body .wps-preview-top #wps-thread-button{padding:5px 9px!important;min-heig
 html body .wps-preview-top .wps-nav-side{width:100%!important;min-width:0!important}
 html body .wps-preview-top .wps-nav-side > *{width:min(100%,84px)!important;max-width:100%!important;box-sizing:border-box!important}
 html body .wps-preview-top .wps-preview-control{width:100%!important;min-height:29px!important;padding:5px 4px!important}
-html body .wps-preview-toolbar .wps-nav-row{margin:0!important;padding:4px!important;gap:2px!important}
+html body .wps-preview-toolbar .wps-nav-row{margin:0!important;padding:4px!important;gap:4px!important}
 html body .wps-preview-toolbar .wps-nav-row .wpp-pagination.wps-middle{gap:2px!important}
 html body .wps-preview-toolbar .wps-nav-row .wpp-pagination.wps-middle > button:not(.wpp-current){min-width:19px!important;padding:3px 3px!important}
 html body .wps-preview-toolbar .wps-nav-row .wpp-pagination.wps-middle > .wpp-current{padding:5px 5px!important}
-html body .wps-preview-toolbar .wps-nav-row .wps-nav-side > *{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html body .wps-preview-toolbar .wps-nav-row .wps-nav-left{justify-content:flex-start!important}
+html body .wps-preview-toolbar .wps-nav-row .wps-nav-right{justify-content:flex-end!important}
+html body .wps-preview-toolbar .wps-nav-row .wps-nav-side > *{width:min(100%,78px)!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
 html body .wps-preview-toolbar .wps-nav-row .wps-preview-control{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;box-sizing:border-box!important;min-height:29px!important;padding:4px 4px!important;margin:0!important;white-space:nowrap!important;font:600 11px/1.2 system-ui,sans-serif!important;border-radius:7px!important}
-html body .wps-preview-toolbar .wps-nav-row :is(.wps-preview-pin,.wps-preview-reply){width:100%!important;max-width:100%!important;min-width:0!important;height:29px!important;min-height:29px!important;box-sizing:border-box!important}
-html body .wps-preview-toolbar .wps-preview-pin svg{width:13px!important;height:13px!important;flex:none!important}
-html body .wps-preview-toolbar .wps-preview-reply{background:var(--wps-reply-bg,#6069a4)!important;color:var(--wps-reply-fg,white)!important}
+html body .wps-preview-toolbar .wps-nav-row :is(.wps-preview-pin,.wps-preview-reply){width:78px!important;max-width:100%!important;min-width:0!important;height:27px!important;min-height:27px!important;padding:3px 3px!important;gap:2px!important;box-sizing:border-box!important;font-size:10.5px!important}
+html body .wps-preview-toolbar .wps-preview-pin svg{width:12px!important;height:12px!important;flex:none!important}
+html body .wps-preview-toolbar .wps-nav-row .wps-preview-reply{background:transparent!important;color:var(--wpm-text,inherit)!important;border:1px solid #80808066!important;box-shadow:none!important;text-shadow:none!important}
 #wps-thread-search{width:min(94vw,580px)!important;max-height:86vh!important;overflow:auto!important;box-sizing:border-box!important;border:1px solid #80808088!important;border-radius:16px!important;background:#20242c!important;color:#f3f5f8!important;color-scheme:dark!important;padding:15px!important;font:15px/1.45 system-ui,sans-serif!important;overscroll-behavior:contain}
 #wps-thread-search::backdrop{background:#0008}html body #wps-thread-search,html body #wps-thread-search *{box-sizing:border-box;color:#f3f5f8!important;text-shadow:none!important}html body #wps-thread-search input::placeholder{color:#b8c1cd!important;opacity:1!important}html body #wps-thread-search select,html body #wps-thread-search option{background:#29333f!important;color:#f3f5f8!important}
 #wps-thread-search header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
