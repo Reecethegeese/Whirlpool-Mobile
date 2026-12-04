@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         WP+ Post Footer Icons Preview
 // @namespace    wp-plus-preview
-// @version      1.9
-// @description  Compact post footer with icons; hide URL when Share is available
-// @match        https://forums.whirlpool.net.au/thread/*
+// @version      2.0
+// @description  Compact post footer with individual action visibility settings
+// @match        https://forums.whirlpool.net.au/*
 // @grant        none
 // @run-at       document-end
 // @updateURL    https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Post-Footer.user.js
@@ -14,6 +14,49 @@
 if(window.__wpfPostFooterPreview)return;
 window.__wpfPostFooterPreview=true;
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>Array.from(r.querySelectorAll(q));
+const SETTINGS_KEY='wp-plus-post-footer-options-v1';
+const OPTIONS=[['reply','Reply'],['herring','Herring'],['save','Save'],['share','Share'],['quote','Quote']];
+function normaliseOptions(value){
+ const out={};
+ for(const [kind] of OPTIONS)out[kind]=value?.[kind]!==false;
+ return out;
+}
+function loadOptions(){
+ try{return normaliseOptions(JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'));}catch{return normaliseOptions(null);}
+}
+let options=loadOptions();
+function applyOptions(){
+ const root=document.documentElement;
+ for(const [kind] of OPTIONS){
+  const attribute='data-wpf-hide-'+kind;
+  if(root.hasAttribute(attribute)===options[kind])root.toggleAttribute(attribute,!options[kind]);
+ }
+ for(const input of $$('#wpf-settings input[data-wpf-option]'))input.checked=options[input.dataset.wpfOption];
+}
+function ensureSettings(){
+ const box=$('#wpe-panel .wpe-box');
+ if(!box||$('#wpf-settings',box))return;
+ const section=document.createElement('section');section.id='wpf-settings';
+ const details=document.createElement('details');details.className='wpr-category';
+ const summary=document.createElement('summary');summary.textContent='Post Footer';
+ const content=document.createElement('div');content.className='wpr-content';
+ const note=document.createElement('small');note.textContent='Choose which actions appear below posts. Changes apply instantly and save on this device.';
+ for(const [kind,title] of OPTIONS){
+  const row=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span');
+  input.type='checkbox';input.dataset.wpfOption=kind;input.checked=options[kind];span.textContent=title;
+  input.addEventListener('change',()=>{
+   options[kind]=input.checked;
+   try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(options));note.textContent='Choose which actions appear below posts. Changes apply instantly and save on this device.';}
+   catch{note.textContent='Changed for this page, but browser storage could not save your preference.';}
+   applyOptions();
+  });
+  row.append(input,span);content.append(row);
+ }
+ content.append(note);details.append(summary,content);section.append(details);
+ const general=[...box.children].find(e=>e.matches('.wpr-category')&&e.querySelector('summary')?.textContent.trim()==='General features');
+ const anchor=general||[...box.children].find(e=>e.matches('h3')&&e.textContent.trim()==='Features')||box.querySelector(':scope > .wpr-category,:scope > #wpm-settings,:scope > .wpe-footer');
+ if(anchor)box.insertBefore(section,anchor);else box.append(section);
+}
 const label=e=>(e.textContent||'').trim().replace(/\s+/g,' ').toLowerCase();
 const paths={reply:'M9 10H4l5-5 M4 10l5 5 M4 10h9a6 6 0 0 1 6 6v3',herring:'M5 21V4 M5 5c5-5 9 4 14 0v10c-5 4-9-4-14 0',save:'M6 3h12v18l-6-4-6 4z',share:'M12 15V3 M7 8l5-5 5 5 M5 12v9h14v-9',quote:'M4 5h16v12H9l-5 4z M9 9h2v3H9z M15 9h2v3h-2z',edit:'M4 20l4-1L20 7l-3-3L5 16z M14 7l3 3'};
 const style=document.createElement('style');
@@ -44,6 +87,7 @@ html body .reply > .wpf-new-row .wpf-new-action,html body .reply > .wpf-new-row 
  white-space:nowrap!important;color:var(--wpf-color,#394477)!important;
 }
 html body .reply > .wpf-new-row .wpf-new-action{cursor:pointer!important}
+${OPTIONS.map(([kind])=>'html[data-wpf-hide-'+kind+'] body .reply > .wpf-new-row .wpf-new-action[data-kind="'+kind+'"]{display:none!important}').join('\n')}
 html body .reply > .wpf-new-row .wpf-new-action[data-kind="reply"]{font-weight:600!important}
 html body .reply > .wpf-new-row .wpf-new-action[aria-pressed="true"]{color:#b89449!important;font-weight:700!important}
 html body .reply > .wpf-new-row .wpf-new-action svg{display:inline-block!important;width:10px!important;height:10px!important;flex:0 0 10px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.7!important}
@@ -189,23 +233,27 @@ function apply(post){
 }
 let frame=0;const pending=new Set();
 function schedule(post){
+ if(!location.pathname.startsWith('/thread/'))return;
  if(post)pending.add(post);else for(const p of $$('.reply'))pending.add(p);
  if(frame)return;
  frame=requestAnimationFrame(()=>{frame=0;const list=[...pending];pending.clear();for(const p of list)if(p.isConnected)apply(p);});
 }
 function start(){
- schedule();[100,350,800,1500,2500].forEach(ms=>setTimeout(()=>schedule(),ms));
+ applyOptions();ensureSettings();schedule();[100,350,800,1500,2500].forEach(ms=>setTimeout(()=>{ensureSettings();schedule();},ms));
  new MutationObserver(records=>{
   for(const r of records){
    const target=r.target.nodeType===1?r.target:r.target.parentElement;
-   if(target?.closest('.wpf-new-row'))continue;
+   if(target?.closest('#wpf-settings,.wpf-new-row'))continue;
+   if([...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('#wpe-panel,.wpe-box')||n.querySelector('#wpe-panel,.wpe-box'))))ensureSettings();
+   if(!location.pathname.startsWith('/thread/'))continue;
    const p=target?.closest('.reply');
    if(p){schedule(p);continue;}
    for(const n of r.addedNodes){if(n.nodeType!==1)continue;if(n.matches('.reply'))schedule(n);else for(const p of $$('.reply',n))schedule(p);}
   }
  }).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-pressed','aria-disabled','disabled']});
  new MutationObserver(()=>schedule()).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
- window.addEventListener('pageshow',()=>schedule());
+ window.addEventListener('pageshow',()=>{options=loadOptions();applyOptions();ensureSettings();schedule();});
+ window.addEventListener('storage',e=>{if(e.key===SETTINGS_KEY||e.key===null){options=loadOptions();applyOptions();}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
