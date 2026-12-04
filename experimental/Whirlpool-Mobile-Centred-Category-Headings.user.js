@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Centred Category Headings Preview
 // @namespace    wp-plus-preview
-// @version      1.4
+// @version      1.5
 // @description  Centred Recent Activity category headings, left-aligned titles and aligned right-hand tags
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -14,7 +14,9 @@
     style.id='wpra-align-style';
     style.textContent=
       'html body table.wpra-align-table .wpra-title-cell{position:relative!important;text-align:left!important;padding-left:32px!important;text-indent:0!important;}' +
-      'html body table.wpra-align-table .wpra-title-cell .wpct-title{display:block!important;float:none!important;width:auto!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;text-align:left!important;text-indent:0!important;box-sizing:border-box!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell .wpct-title{display:inline!important;float:none!important;width:auto!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;text-align:left!important;text-indent:0!important;box-sizing:border-box!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links{display:inline!important;clear:none!important;float:none!important;width:auto!important;max-width:none!important;margin:0 0 0 4px!important;padding:0!important;vertical-align:baseline!important;text-align:left!important;white-space:normal!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links a{display:inline!important;white-space:nowrap!important;vertical-align:baseline!important;}' +
       'html body table.wpra-align-table .wpra-title-cell button.wph-pin[data-wph-pin]{position:absolute!important;left:10px!important;width:20px!important;margin:0!important;padding:0!important;}' +
       'html body table.wpra-align-table .wpra-category{text-align:center!important;padding-left:10px!important;padding-right:10px!important;text-indent:0!important;}' +
       'html body table.wpra-align-table .wpra-category :is(a,div,span,b,strong){text-align:center!important;text-indent:0!important;margin-left:0!important;padding-left:0!important;}' +
@@ -175,7 +177,7 @@
             set(title,'padding-left','0px');
             title.classList.add('wpct-title');
             set(title,'text-align','left');
-            set(title,'display','block');
+            set(title,'display','inline');
             set(title,'float','none');
             set(title,'width','auto');
             set(title,'min-width','0px');
@@ -199,7 +201,13 @@
                 }
             }
             for(const links of cell.querySelectorAll('.wpa-thread-links')){
-                set(links,'text-align','left');set(links,'justify-content','flex-start');
+                // Main WP+ wraps the native links in a flex block. Keep that
+                // wrapper and its original links/pin, but let it flow inline.
+                set(links,'display','inline');set(links,'clear','none');
+                set(links,'float','none');set(links,'width','auto');
+                set(links,'margin','0 0 0 4px');set(links,'padding','0px');
+                set(links,'white-space','normal');set(links,'vertical-align','baseline');
+                set(links,'text-align','left');
             }
             const pin=cell.querySelector('button.wph-pin[data-wph-pin]');
             if(pin){
