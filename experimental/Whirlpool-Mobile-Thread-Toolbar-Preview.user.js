@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Experimental — Thread Toolbar Preview
-// @version 1.4.0
+// @version 1.4.1
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
 // @run-at document-end
@@ -168,9 +168,23 @@ function mount(){
     b.id='wps-thread-button';b.setAttribute('aria-label','Search this thread');b.title='WP+ Thread Search v1.3';
     const wrap=mk('div',null,'wps-entry');wrap.append(b);first.parentElement.insertBefore(wrap,first);
 }
+// Use the native watch control's state, not the fact that it was clicked.
+function isWatched(control){
+    const label=controlLabel(control).toLowerCase();
+    if(/^(unwatch|watched|watching|stop watching)(?:\s+(?:this\s+)?thread)?$/.test(label))return true;
+    const pressed=control.getAttribute('aria-pressed');
+    if(pressed==='true')return true;
+    if(pressed==='false')return false;
+    return [control.getAttribute('title'),control.getAttribute('aria-label')].some(v=>/^(unwatch|stop watching|remove from watchlist)(?:\s+(?:this\s+)?thread)?$/i.test(normal(v)));
+}
+function syncWatch(control){
+    control.classList.toggle('wps-watch-active',isWatched(control));
+}
 function restoreLayout(){
     if(!layout)return;
     const l=layout;layout=null;
+    l.watchObserver?.disconnect();
+    l.watch.classList.remove('wps-watch-active');
     l.wrap.append(l.search);
     for(const [node,marker] of l.moves){if(marker.parentNode)marker.replaceWith(node);}
     if(l.barMarker.parentNode)l.barMarker.replaceWith(l.bar);
@@ -185,6 +199,7 @@ function arrange(){
     if(!first||!searchButton||!wrap)return;
     if(layout){
         const l=layout;
+        syncWatch(l.watch);
         if(!l.row.isConnected||!l.bar.isConnected||!l.top.contains(searchButton)||
             !l.controls.every(c=>l.row.contains(c))||!l.row.classList.contains('wpx-actions')||
             !fits(l.outer,l.left,l.right,l.bar)||l.top.scrollWidth>l.top.clientWidth+2){
@@ -196,7 +211,7 @@ function arrange(){
     const row=$$('.wpx-actions').find(e=>isBefore(e,first)&&e.getClientRects().length&&$('[data-wph-pin]',e));
     if(!bar||!row||row===bar||row.contains(bar)||bar.contains(row)||bar.parentElement.matches('ul,ol,table,tbody,thead,tr,form')||row.closest('form'))return;
     const candidates=$$('a[href],button,input[type="submit"],input[type="button"]',row).filter(e=>e.getClientRects().length);
-    const watch=candidates.find(e=>/^(watch|watched|unwatch|watching)$/i.test(controlLabel(e)));
+    const watch=candidates.find(e=>/^(watch|watched|unwatch|watching|stop watching)(?:\s+(?:this\s+)?thread)?$/i.test(controlLabel(e)));
     const saved=candidates.find(e=>/^saved$/i.test(controlLabel(e)));
     const reply=candidates.find(e=>/^reply$/i.test(controlLabel(e)));
     const pin=candidates.find(e=>e.matches('button[data-wph-pin]'));
@@ -216,9 +231,7 @@ function arrange(){
     const topLeft=mk('div',null,'wps-nav-side wps-preview-top-left'),topRight=mk('div',null,'wps-nav-side wps-preview-top-right');
     const moves=nodes.map((node,i)=>[node,document.createComment('WP+ original action '+i)]);
     const barMarker=document.createComment('WP+ original pagination position');
-    const watchStyle=getComputedStyle(watch),replyStyle=getComputedStyle(reply);
-    watch.style.setProperty('--wps-watch-bg',watchStyle.backgroundColor);
-    watch.style.setProperty('--wps-watch-fg',watchStyle.color);
+    const replyStyle=getComputedStyle(reply);
     reply.style.setProperty('--wps-reply-bg',replyStyle.backgroundColor);
     reply.style.setProperty('--wps-reply-fg',replyStyle.color);
     for(const [node,marker] of moves)node.before(marker);
@@ -234,7 +247,10 @@ function arrange(){
     outer.append(left,bar,right);left.append(nodes[2]);right.append(nodes[3]);
     bar.classList.add('wps-middle');
     wrap.hidden=true;
-    layout={outer,left,right,bar,row,top,moves,barMarker,controls,wrap,search:searchButton};
+    syncWatch(watch);
+    const watchObserver=new MutationObserver(()=>syncWatch(watch));
+    watchObserver.observe(watch,{attributes:true,attributeFilter:['aria-pressed','aria-label','title','value'],childList:true,characterData:true,subtree:true});
+    layout={outer,left,right,bar,row,top,moves,barMarker,controls,wrap,search:searchButton,watch,watchObserver};
     if(!fits(outer,left,right,bar)||top.scrollWidth>top.clientWidth+2)restoreLayout();
 }
 function fits(outer,left,right,bar){
@@ -260,7 +276,8 @@ html body .wps-nav-row .wpp-pagination.wps-middle{width:auto!important;min-width
 html body .wps-nav-row .wpp-pagination.wps-middle > button:not(.wpp-current){padding:3px 4px!important;min-width:22px!important}
 html body .wps-nav-row .wpp-pagination.wps-middle > .wpp-current{padding:5px 8px!important}
 html body .wps-nav-side .wps-side-watch,html body .wps-nav-side .wps-side-saved{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 7px!important;margin:0!important;min-height:28px!important;box-sizing:border-box!important;font:600 12px/1.2 system-ui,sans-serif!important;white-space:nowrap!important;border-radius:7px!important;flex:none}
-html body .wps-nav-side .wps-side-watch{background:var(--wps-watch-bg,transparent)!important;color:var(--wps-watch-fg,inherit)!important}
+html body .wps-nav-side .wps-side-watch{border:1px solid #80808066!important;background:transparent!important;color:var(--wpm-text,inherit)!important}
+html body .wps-nav-side .wps-side-watch.wps-watch-active{background:#817a70!important;color:#fff!important;border-color:#817a70!important}
 html body .wps-nav-side .wps-side-saved{border:1px solid #80808066!important;background:transparent!important;color:var(--wpm-text,inherit)!important}
 html body .wps-nav-side .wps-side-saved svg{width:15px!important;height:15px!important}
 html body .wpx-actions.wps-preview-toolbar{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:5px!important;padding:3px 0!important;margin:3px 0!important;width:100%!important;box-sizing:border-box!important}
