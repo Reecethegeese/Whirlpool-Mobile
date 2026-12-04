@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 1.1
+// @version 1.2
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -122,6 +122,7 @@ async function run(){
  const matches=posts.filter(p=>matchPost(p,terms,name));
  for(const p of matches.slice(0,MAX_RESULTS)){
  const row=mk('article',null,'wpa-archive-result'),link=mk('a',p.author);link.href=p.link;
+ link.addEventListener('click',()=>{if(dialog?.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
  const body=mk('p');highlighted(body,p.body,terms);row.append(link);if(p.date)row.append(mk('small',p.date));row.append(body);results.append(row);
  }
  status.textContent=matches.length+' matches · '+posts.length+' searchable posts · '+requests+' archive request this visit · '+(wasCached?'0 new requests (memory cache)':(bytes/1024).toFixed(0)+' KB in '+loadMs+' ms')+(data.partial?' · Additional archive sections exist; not searched.':' · First archive section only; completeness not verified.')+(matches.length>MAX_RESULTS?' · First 100 results shown.':'');
@@ -131,7 +132,7 @@ async function run(){
 function open(){
  if(!dialog){
  dialog=mk('dialog');dialog.id='wpa-archive-search';
- const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.1'),close);
+ const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.2'),close);
  query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
  author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
  quotes=mk('input');quotes.type='checkbox';const label=mk('label');label.append(quotes,' Include quoted text');
@@ -142,12 +143,12 @@ function open(){
  document.body.append(dialog);dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
  query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();}});
  }
- if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');}
+ if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');dialog.scrollTop=0;}
 }
 const style=mk('style');style.textContent=`
 #wpa-archive-entry{display:flex;justify-content:center;margin:8px 0}
 #wpa-archive-button{padding:7px 12px;border:1px solid #8887;border-radius:9px;background:transparent;color:inherit;font:600 13px system-ui,sans-serif}
-#wpa-archive-search{width:min(94vw,580px)!important;max-height:86vh!important;overflow:auto!important;box-sizing:border-box!important;border:1px solid #80808088!important;border-radius:16px!important;background:#20242c!important;color:#f3f5f8!important;color-scheme:dark!important;padding:15px!important;font:15px/1.45 system-ui,sans-serif!important;overscroll-behavior:contain}
+#wpa-archive-search{width:min(94vw,580px)!important;max-height:76vh!important;max-height:76dvh!important;margin:auto!important;inset:0!important;overflow:auto!important;box-sizing:border-box!important;border:1px solid #80808088!important;border-radius:16px!important;background:#20242c!important;color:#f3f5f8!important;color-scheme:dark!important;padding:15px!important;font:15px/1.45 system-ui,sans-serif!important;overscroll-behavior:contain}
 #wpa-archive-search::backdrop{background:#0008}html body #wpa-archive-search,html body #wpa-archive-search *{box-sizing:border-box;color:#f3f5f8!important;text-shadow:none!important}html body #wpa-archive-search input::placeholder{color:#b8c1cd!important;opacity:1!important}html body #wpa-archive-search select,html body #wpa-archive-search option{background:#29333f!important;color:#f3f5f8!important}
 #wpa-archive-search header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 #wpa-archive-search h2{font:700 19px system-ui,sans-serif!important;color:inherit!important;background:none!important;margin:0!important}
