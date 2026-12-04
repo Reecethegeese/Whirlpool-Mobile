@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Consolidated Preview
 // @namespace wp-plus-preview
-// @version 1.0
+// @version 1.0.1
 // @description Combined experimental suite; preserves approved layouts and existing preferences
 // @match https://forums.whirlpool.net.au/*
 // @grant none
@@ -3623,7 +3623,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Consolidated Preview 1.0 — based on Public Beta 3.1. Update checks refer to the public beta.'));
+    section.append(make('h3','Software updates'),make('small','Installed: Consolidated Preview 1.0.1 — based on Public Beta 3.1. Update checks refer to the public beta.'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -3923,7 +3923,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','Whirlpool+ Mobile — Consolidated Preview 1.0'),wpUpdateSettings());
+    box.append(make('h2','Whirlpool+ Mobile — Consolidated Preview 1.0.1'),wpUpdateSettings());
 
     const fields={};
 
@@ -6928,21 +6928,12 @@ function nativeDate(post,controls){
  const exact=candidates.filter(e=>compactDate(raw(e))&&$$('a[href]',e).length<=1);
  return exact.find(e=>/^posted\b/i.test(raw(e)))||exact.find(e=>e.matches('.replydate')||e.closest('.replydate'))||exact[0]||null;
 }
+// Unsupported native footer variants retain their original controls. Keep diagnostics off the page.
 const failures=new WeakMap();
-let diagnostic;
-function fail(post,reason,footer){
+function fail(post,reason){
+ if(failures.get(post)===reason)return;
  failures.set(post,reason);
- if(diagnostic?.isConnected)return;
- diagnostic=document.createElement('button');diagnostic.type='button';diagnostic.textContent='Footer preview diagnostic';
- diagnostic.style.cssText='display:block;margin:8px auto;padding:5px 8px;font:11px system-ui;position:relative;z-index:1';
- diagnostic.addEventListener('click',()=>{
-  const p=$$('.reply').find(e=>failures.has(e)&&!e.classList.contains('wpf-new-ready'))||post;
-  const f=$$('.replytools',p).find(e=>$$('a[href],button',e).some(a=>classify(a)==='reply'))||$('.replytools',p);
-  const describe=e=>({tag:e.tagName,classes:typeof e.className==='string'?e.className:'',visible:visible(e),display:getComputedStyle(e).display});
-  const info={reason:failures.get(p),toolsEnabled:document.documentElement.classList.contains('wpm-tools'),footer:f?describe(f):null,controls:$$('a[href],button',p).filter(e=>!e.closest('.replytext,.replyuser,.replyuser-inner,.wpf-new-row')).slice(0,30).map(e=>({...describe(e),kind:classify(e),label:/^(reply|herring|url|edit|mark|save|saved|share|[+✓] quote)$/i.test(label(e))?label(e):'[other]'})),dateCandidates:$$('*',p).filter(e=>!e.closest('.replytext,.replyuser,.replyuser-inner,.wpf-new-row')&&e.children.length<5&&/^(?:posted\b|today\b|yesterday\b|\d{4}-[a-z]{3}-\d{1,2})/i.test((e.textContent||'').trim())&&e.textContent.length<160).slice(0,12).map(e=>({...describe(e),format:compactDate(e.textContent)?'recognised':'unrecognised'}))};
-  prompt('Copy this diagnostic (no post text or URLs):',JSON.stringify(info));
- });
- const first=$('.reply');if(first)first.before(diagnostic);
+ console.debug('WP+ footer fallback:',reason);
 }
 const states=new WeakMap();
 function clear(post){
@@ -7024,7 +7015,7 @@ function apply(post){
  const state={row,source,date,actions,hidden,rawDate:(source.innerText||source.textContent).trim().replace(/\s+/g,' ')};sync(state);post.append(row);
  for(const e of hidden)e.classList.add('wpf-native-hidden');
  post.classList.add('wpf-new-ready');states.set(post,state);failures.delete(post);
- if(diagnostic?.isConnected&&!$$('.reply').some(p=>failures.has(p)&&!p.classList.contains('wpf-new-ready')))diagnostic.remove();
+
 }
 let frame=0;const pending=new Set();
 function schedule(post){
