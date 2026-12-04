@@ -523,8 +523,8 @@ function getSettings(){
     const saved=read(KEY,null);
     const isNew=localStorage.getItem('beta4NewSetup')==='1';
     // Existing identities without a saved preference record get their legacy baseline.
-    if(!saved&&!isNew)return cleanSettings({size:17,disableCSP:false,uncensoredMode:'smart'});
-    return cleanSettings(saved||{});
+    const legacy={size:17,disableCSP:false,uncensoredMode:'smart'};
+    return cleanSettings({...(!isNew?legacy:{}),...(saved||{})});
 }
 
 function cleanOptions(input,def){
@@ -557,6 +557,7 @@ try{
         localStorage.setItem(MIGRATION,'done');
         localStorage.removeItem('beta4NewSetup');
     }
+    if(localStorage.getItem('beta4NewSetup')==='1'){if(write(KEY,s))localStorage.removeItem('beta4NewSetup');}
 }catch{}
 
 // ==========================================
@@ -7049,7 +7050,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 // ===== Bundled: Thread-Toolbar-Preview v1.4.4 =====
 if(wpLayoutEnabled('modernToolbar')) try {
-// Private experimental add-on. No changes to public suite.
+// Whole-thread search remains experimental, pending Whirlpool approval.
 // Searches only pages requested by the user, never indexes in the background.
 (function(){
 'use strict';
@@ -7106,18 +7107,33 @@ list.push({key:id||link,author:normal(author.textContent.replace(/⭐/g,'')),dat
 }
 return list;
 }
-const cache=new Map();let dialog,query,author,quotes,scope,search,next,stop,status,results,controller=null,busy=false,lastQuery='',matches=new Map(),checked=new Set(),moreAt=null,currentInfo,searchEnd=0,searchScope='current',knownEnd=false;
+const cache=new Map();let dialog,query,author,quotes,scope,search,next,stop,status,results,controller=null,busy=false,lastQuery='',matches=new Map(),checked=new Set(),moreAt=null,currentInfo,searchEnd=0,searchScope='all',knownEnd=false,approvedLarge=false,searchStart=1;
 function setBusy(on){busy=on;search.disabled=on;next.disabled=on||moreAt===null;stop.disabled=!on;query.disabled=on;author.disabled=on;quotes.disabled=on;scope.disabled=on;}
 function makeResult(p,terms){const row=mk('article',null,'wps-result'),a=mk('a',p.author+' · Page '+p.page);a.href=p.link;a.addEventListener('click',()=>{dialog.close();});const date=mk('small',p.date);const body=mk('p');highlighted(body,p.body,terms);row.append(a);if(p.date)row.append(date);row.append(body);return row;}
 function render(terms){results.replaceChildren();for(const p of Array.from(matches.values()).slice(0,MAX_RESULTS))results.append(makeResult(p,terms));}
 function addPosts(posts,terms,name){for(const p of posts)if(matchPost(p,terms,name)&&!matches.has(p.key))matches.set(p.key,p);}
 function summary(){return matches.size+' matching posts · '+checked.size+' page'+(checked.size===1?'':'s')+' searched'+(matches.size>MAX_RESULTS?' · first '+MAX_RESULTS+' shown':'');}
 async function getPage(p,signal){
-if(signal.aborted)throw Error('Search stopped');
-if(p!==currentInfo.current)throw Error('Only the current page can be searched');
-return {root:document,url:here};
+if(p===currentInfo.current)return {root:document,url:here};
+if(cache.has(p))return cache.get(p);
+const url=pageURL(p);
+const timeout=setTimeout(()=>controller?.abort('timeout'),15000);
+try{
+const res=await fetch(url.href,{credentials:'same-origin',redirect:'error',signal,cache:'no-store',headers:{Accept:'text/html'}});
+if(!res.ok)throw Error('Page '+p+' returned HTTP '+res.status);
+if(!/text\/html/i.test(res.headers.get('content-type')||''))throw Error('Unexpected page format');
+if(Number(res.headers.get('content-length')||0)>MAX_BYTES)throw Error('Page too large');
+let html='';
+if(res.body?.getReader){const reader=res.body.getReader(),decoder=new TextDecoder();let bytes=0;try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>MAX_BYTES){await reader.cancel();throw Error('Page too large');}html+=decoder.decode(value,{stream:true});}html+=decoder.decode();}finally{reader.releaseLock();}}
+else{html=await res.text();if(html.length>MAX_BYTES)throw Error('Page too large');}
+const template=document.createElement('template');template.innerHTML=html;const root=template.content;
+if(!$('.reply .replytext',root))throw Error('No readable posts on page '+p+' — search stopped');
+const info=pageInfo(root,url);
+const marked=$$('#head_pagination [aria-current="page"],#foot_pagination [aria-current="page"],#head_pagination .current,#foot_pagination .current,#head_pagination .selected,#foot_pagination .selected',root).map(e=>normal(e.textContent)).filter(t=>/^[1-9]\d*$/.test(t));
+if(info.current!==p||marked.length&&marked.every(t=>Number(t)!==p))throw Error('Unexpected page number — search stopped');
+const entry={root,url};cache.set(p,entry);while(cache.size>10)cache.delete(cache.keys().next().value);return entry;
+}finally{clearTimeout(timeout);}
 }
-
 async function run(continuing=false){
 if(busy)return;
 const terms=queryTerms(query.value),name=normal(author.value);
@@ -7127,14 +7143,16 @@ const signature=JSON.stringify([terms,name,quotes.checked,scope.value]);
 currentInfo=pageInfo(document,here);
 if(continuing&&signature!==lastQuery){status.textContent='Search options changed. Tap Search to start again.';return;}
 if(!continuing){
-    searchScope='current';
+    searchScope=scope.value;
     const first=searchScope==='current'?currentInfo.current:searchScope==='latest'?Math.max(1,currentInfo.last-4):1;
     if(!first){status.textContent='Cannot identify the current page. Open a numbered thread page.';return;}
     const end=searchScope==='current'?first:currentInfo.last;
-    if(end-first+1>50&&!confirm('This thread has at least '+(end-first+1)+' pages to search. It may take several minutes and use mobile data. Continue?'))return;
+    approvedLarge=false;searchStart=first;
+    if(end-first+1>50){if(!confirm('This thread has at least '+(end-first+1)+' pages to search. Continue?'))return;approvedLarge=true;}
     matches=new Map();checked=new Set();moreAt=first;lastQuery=signature;searchEnd=end;knownEnd=currentInfo.knownLast;
 }
 if(moreAt===null)return;
+if(searchEnd-searchStart+1>50&&!approvedLarge){if(!confirm('Search exceeds 50 pages. Continue?'))return;approvedLarge=true;}
 controller=new AbortController();const signal=controller.signal;
 setBusy(true);render(terms);
 try{
@@ -7143,14 +7161,13 @@ for(let n=moreAt;n<=searchEnd;n++){
 if(signal.aborted)throw Error('Search stopped');
 status.textContent='Searching page '+n+' of '+(knownEnd?'':'at least ')+searchEnd+'… '+summary();
 if(checked.has(n)){moreAt=n+1;continue;}
-if(n!==currentInfo.current&&!cache.has(n)){await new Promise(resolve=>setTimeout(resolve,WAIT));if(signal.aborted)throw Error('Search stopped');}
+if(n!==currentInfo.current&&!cache.has(n)){await new Promise((resolve,reject)=>{const abort=()=>{clearTimeout(timer);reject(Error('Search stopped'));};const timer=setTimeout(()=>{signal.removeEventListener('abort',abort);resolve();},WAIT);signal.addEventListener('abort',abort,{once:true});if(signal.aborted)abort();});if(signal.aborted)throw Error('Search stopped');}
 const {root,url}=await getPage(n,signal);
 if(signal.aborted)throw Error('Search stopped');
 const info=pageInfo(root,url);
 if(searchScope!=='current'){
-    const oldEnd=searchEnd;
     searchEnd=Math.max(searchEnd,info.last);knownEnd=knownEnd||info.knownLast;
-    if(oldEnd<51&&searchEnd>=51&&n<searchEnd&&!confirm('More pages were discovered ('+searchEnd+' total). Continue searching?')){moreAt=n;throw Error('Paused before continuing');}
+    if(searchEnd-searchStart+1>50&&!approvedLarge){if(!confirm('More pages were discovered ('+(searchEnd-searchStart+1)+' pages to search). Continue?')){moreAt=n;throw Error('Paused before continuing');}approvedLarge=true;}
 }
 const posts=extract(root,n,url,blocked,quotes.checked);
 addPosts(posts,terms,name);checked.add(n);moreAt=n+1;render(terms);
@@ -7164,17 +7181,17 @@ function open(){
 currentInfo=pageInfo(document,here);
 if(!dialog){
 dialog=mk('dialog');dialog.id='wps-thread-search';dialog.setAttribute('aria-label','WP+ Search thread');
-const header=mk('header');header.append(mk('h2','Search this page'),btn('Close',()=>dialog.close()));
+const header=mk('header');header.append(mk('h2','Search this thread'),btn('Close',()=>dialog.close()));
 query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
 author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
 scope=mk('select');scope.setAttribute('aria-label','Search range');
-for(const [v,t] of [['current','Current page only']]){const o=mk('option',t);o.value=v;scope.append(o);}
+for(const [v,t] of [['all','Whole thread (default)'],['current','Current page only'],['latest','Latest 5 pages']]){const o=mk('option',t);o.value=v;scope.append(o);}
 const range=mk('label','Search range');range.append(scope);
 quotes=mk('input');quotes.type='checkbox';const quoteLabel=mk('label');quoteLabel.append(quotes,' Include quoted text');
 const actions=mk('div',null,'wps-actions');
 search=btn('Search',()=>run(false));next=btn('Resume search',()=>run(true));next.disabled=true;next.hidden=true;stop=btn('Stop',()=>controller?.abort());stop.disabled=true;
 actions.append(search,next,stop);
-status=mk('p','Searches the whole thread by default. Results appear progressively. Large threads take longer.');status.setAttribute('role','status');
+status=mk('p','Searches this thread only, one page at a time with a 1.2-second delay. Large searches require confirmation. Stop at any time.');status.setAttribute('role','status');
 results=mk('div',null,'wps-results');
 dialog.append(header,query,author,range,quoteLabel,actions,status,results);
 document.body.append(dialog);dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
@@ -7192,7 +7209,7 @@ function isBefore(e,first){return !!(e.compareDocumentPosition(first)&Node.DOCUM
 function mount(){
     if($('#wps-thread-button')||!$('.reply'))return;
     const first=$('.reply'),b=btn('⌕ Search thread',open);
-    b.id='wps-thread-button';b.setAttribute('aria-label','Search this thread');b.title='WP+ Search current page';
+    b.id='wps-thread-button';b.setAttribute('aria-label','Search this thread');b.title='WP+ Thread Search v1.3';
     const wrap=mk('div',null,'wps-entry');wrap.append(b);first.parentElement.insertBefore(wrap,first);
 }
 // Use the native watch control's state, not the fact that it was clicked.
