@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Centred Category Headings Preview
 // @namespace    wp-plus-preview
-// @version      1.5
+// @version      1.6
 // @description  Centred Recent Activity category headings, left-aligned titles and aligned right-hand tags
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -13,7 +13,8 @@
     const style=document.createElement('style');
     style.id='wpra-align-style';
     style.textContent=
-      'html body table.wpra-align-table .wpra-title-cell{position:relative!important;text-align:left!important;padding-left:32px!important;text-indent:0!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell{position:relative!important;text-align:left!important;padding-left:10px!important;text-indent:0!important;}' +
+      'html body table.wpra-align-table.wpct-has-pins .wpra-title-cell{padding-left:32px!important;}' +
       'html body table.wpra-align-table .wpra-title-cell .wpct-title{display:inline!important;float:none!important;width:auto!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;text-align:left!important;text-indent:0!important;box-sizing:border-box!important;}' +
       'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links{display:inline!important;clear:none!important;float:none!important;width:auto!important;max-width:none!important;margin:0 0 0 4px!important;padding:0!important;vertical-align:baseline!important;text-align:left!important;white-space:normal!important;}' +
       'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links a{display:inline!important;white-space:nowrap!important;vertical-align:baseline!important;}' +
@@ -150,6 +151,11 @@
         const data=rows.map(r=>({row:r,title:titleOf(r)})).filter(x=>x.title);
         if(!data.length)return;
         table.classList.add('wpra-align-table');
+        // Reserve a shared pin gutter only on lists that actually contain pins.
+        // Re-evaluated on each pass, including when WP+ inserts pins after load.
+        const hasPins=data.some(({title})=>!!title.closest('td,th')?.querySelector('button.wph-pin[data-wph-pin]'));
+        table.classList.toggle('wpct-has-pins',hasPins);
+        const titlePadding=hasPins?'32px':'10px';
         const indexes=headings.map(indexOf);
         for(const c of headings){
             c.classList.add('wpra-reply-heading');
@@ -170,7 +176,7 @@
             const cell=title.closest('td,th');
             if(!cell)continue;
             cell.classList.add('wpra-title-cell');
-            set(cell,'padding-left','32px');
+            set(cell,'padding-left',titlePadding);
             set(cell,'text-align','left');
             set(cell,'text-indent','0px');
             set(title,'margin-left','0px');
