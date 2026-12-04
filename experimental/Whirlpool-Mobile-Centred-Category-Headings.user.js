@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         WP+ Centred Category Headings Preview
 // @namespace    wp-plus-preview
-// @version      1.2
-// @description  Centre Recent Activity category headings and thread titles; replaces Alignment Preview while testing
+// @version      1.3
+// @description  Centre Recent Activity headings and titles, and align right-hand category tags
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
 // @run-at       document-end
@@ -50,6 +50,65 @@
     }
     function indexOf(c){
         return [...c.parentElement.cells].slice(0,c.cellIndex).reduce((n,e)=>n+e.colSpan,0);
+    }
+    // Preserve the native category badge itself, including its colour, width
+    // and link. Reserve the unused part of the widest badge's slot as margin.
+    const tagBase=new WeakMap();
+    function categoryTag(title,cell){
+        const t=title.getBoundingClientRect(),c=cell.getBoundingClientRect();
+        if(!c.width||!t.height)return null;
+        const candidates=[...cell.querySelectorAll('a,span,div,small,b,strong,label,em')].filter(e=>{
+            if(e===title||e.contains(title)||title.contains(e)||
+                e.closest('button,.wpa-thread-links,.wph-pin')||e.querySelector('button,input,svg,img'))return false;
+            const label=e.textContent.trim();
+            if(!label||label.length>40||/^\[?(first|last|goto|new|next|previous|\d+)\]?$/i.test(label))return false;
+            if(e.matches('a[href]')){
+                try{if(/^\/(?:thread|user)\//.test(new URL(e.href).pathname))return false;}catch{return false;}
+            }
+            const b=e.getBoundingClientRect(),cs=getComputedStyle(e);
+            if(!b.width||!b.height||b.width>c.width*.48||b.height>Math.max(30,t.height))return false;
+            if(b.top>t.top+Math.min(12,t.height)||b.bottom<t.top-2||b.left<c.left+c.width*.48)return false;
+            const explicit=/\b(?:group|category|subforum|tag|forumgroup|threadgroup|groupname|subcategory)\b/i.test(String(e.className||''));
+            const rightFloat=cs.cssFloat==='right';
+            const tinted=cs.backgroundColor!=='transparent'&&cs.backgroundColor!=='rgba(0, 0, 0, 0)'&&cs.backgroundColor!==getComputedStyle(cell).backgroundColor;
+            const nearRight=c.right-b.right<=24||tagBase.has(e);
+            return (rightFloat||explicit||tinted)&&nearRight;
+        });
+        // Prefer the native right-floating wrapper when present; otherwise
+        // use the outermost qualifying badge so nested text isn't repositioned.
+        return candidates.find(e=>getComputedStyle(e).cssFloat==='right'&&!candidates.some(p=>p!==e&&p.contains(e)&&getComputedStyle(p).cssFloat==='right'))||
+            candidates.find(e=>!candidates.some(p=>p!==e&&p.contains(e)))||null;
+    }
+    function alignTags(data){
+        const tags=[];
+        for(const {title} of data){
+            const cell=title.closest('td,th');
+            if(!cell)continue;
+            const tag=categoryTag(title,cell);
+            if(!tag)continue;
+            if(!tagBase.has(tag)){
+                const cs=getComputedStyle(tag);
+                tagBase.set(tag,{right:parseFloat(cs.marginRight)||0,left:parseFloat(cs.marginLeft)||0,
+                    original:tag.style.getPropertyValue('margin-right'),priority:tag.style.getPropertyPriority('margin-right')});
+            }
+            const b=tag.getBoundingClientRect(),c=cell.getBoundingClientRect(),base=tagBase.get(tag);
+            // Recover the native right inset even after a previous pass.
+            const applied=(parseFloat(getComputedStyle(tag).marginRight)||0)-base.right;
+            tags.push({tag,cell,width:b.width,base,inset:c.right-b.right-applied});
+        }
+        if(tags.length<2)return;
+        const slot=Math.max(...tags.map(x=>x.width+x.inset));
+        for(const {tag,width,base,inset,cell} of tags){
+            // Don't force a wide slot onto a narrow viewport.
+            const extra=Math.max(0,slot-width-inset);
+            if(slot>cell.clientWidth*.48){
+                if(base.original)set(tag,'margin-right',base.original);
+                else tag.style.removeProperty('margin-right');
+                continue;
+            }
+            set(tag,'margin-right',(Math.round((base.right+extra)*100)/100)+'px');
+            tag.classList.add('wpct-aligned-tag');
+        }
     }
     function titleCentre(data){
         // Use the centre of the laid-out title blocks, not the whole table.
@@ -147,6 +206,7 @@
                 }
             }
         }
+        alignTags(data);
         const target=titleCentre(data);
         // Only section rows in this verified activity table. No colour,
         // font-size, vertical spacing, row shape or column structure changes.
