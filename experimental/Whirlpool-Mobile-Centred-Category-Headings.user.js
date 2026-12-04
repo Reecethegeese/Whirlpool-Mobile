@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         WP+ Centred Category Headings Preview
 // @namespace    wp-plus-preview
-// @version      1.6
-// @description  Centred Recent Activity category headings, left-aligned titles and aligned right-hand tags
+// @version      1.7
+// @description  Centred Recent Activity headings, aligned titles and tags, and OP badges for thread starters
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
 // @run-at       document-end
@@ -16,6 +16,8 @@
       'html body table.wpra-align-table .wpra-title-cell{position:relative!important;text-align:left!important;padding-left:10px!important;text-indent:0!important;}' +
       'html body table.wpra-align-table.wpct-has-pins .wpra-title-cell{padding-left:32px!important;}' +
       'html body table.wpra-align-table .wpra-title-cell .wpct-title{display:inline!important;float:none!important;width:auto!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;text-align:left!important;text-indent:0!important;box-sizing:border-box!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell .wpct-title.wpct-op,html body table.wpra-align-table .wpra-title-cell .wpct-title.wpct-op *{font-style:normal!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell .wpct-title.wpct-op::after{content:"OP";display:inline-block!important;vertical-align:baseline!important;margin-left:4px!important;padding:1px 4px!important;border-radius:4px!important;background:rgba(107,118,185,.15)!important;color:#555e8d!important;font:500 9px/1.25 system-ui,sans-serif!important;letter-spacing:0!important;text-decoration:none!important;white-space:nowrap!important;}' +
       'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links{display:inline!important;clear:none!important;float:none!important;width:auto!important;max-width:none!important;margin:0 0 0 4px!important;padding:0!important;vertical-align:baseline!important;text-align:left!important;white-space:normal!important;}' +
       'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links a{display:inline!important;white-space:nowrap!important;vertical-align:baseline!important;}' +
       'html body table.wpra-align-table .wpra-title-cell button.wph-pin[data-wph-pin]{position:absolute!important;left:10px!important;width:20px!important;margin:0!important;padding:0!important;}' +
@@ -45,6 +47,33 @@
                /^\[?(first|last|goto|new|next|previous|\d+)\]?$/i.test(a.textContent.trim()))return false;
             try{const u=new URL(a.href);return u.origin===location.origin&&/^\/thread\/[^/]+\/?$/.test(u.pathname);}catch{return false;}
         });
+    }
+    // Whirlpool uses italic titles for threads started by the profile owner.
+    // Detect its existing styling before replacing it; no requests or author lookups.
+    function italicStyle(e){
+        return /^(italic|oblique)(?:\s|$)/i.test(getComputedStyle(e).fontStyle);
+    }
+    function nativeStarter(title){
+        if(italicStyle(title))return true;
+        // Some native layouts put the italic marker inside the anchor.
+        // Require every meaningful text node to be italic, not just one word.
+        const walker=document.createTreeWalker(title,NodeFilter.SHOW_TEXT);
+        let seen=false;
+        while(walker.nextNode()){
+            const n=walker.currentNode;
+            if(!n.nodeValue.trim())continue;
+            seen=true;
+            if(!n.parentElement||!italicStyle(n.parentElement))return false;
+        }
+        return seen;
+    }
+    function markStarter(title){
+        if(title.classList.contains('wpct-op')||!nativeStarter(title))return;
+        title.classList.add('wpct-op');
+        const name=title.getAttribute('aria-label')||title.textContent.trim();
+        title.setAttribute('aria-label',name+' — started by this profile owner (OP)');
+        // A CSS pseudo-element keeps the original link text and adjacent pin
+        // structure intact for the main build and its pin/link detection.
     }
     function at(row,index){
         let n=0;
@@ -181,6 +210,7 @@
             set(cell,'text-indent','0px');
             set(title,'margin-left','0px');
             set(title,'padding-left','0px');
+            markStarter(title);
             title.classList.add('wpct-title');
             set(title,'text-align','left');
             set(title,'display','inline');
