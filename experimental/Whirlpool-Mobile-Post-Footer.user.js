@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Post Footer Icons Preview
 // @namespace    wp-plus-preview
-// @version      1.5
+// @version      1.6
 // @description  Compact post footer with icons; hide URL when Share is available
 // @match        https://forums.whirlpool.net.au/thread/*
 // @grant        none
@@ -29,6 +29,10 @@ html.wpm-tools body .reply.wpf-new-ready:not(.wpe-collapsed):not(.wpe-block-hidd
  float:none!important;clear:both!important;grid-column:1/-1!important;flex:0 0 auto!important;
  align-self:stretch!important;height:auto!important;min-height:0!important;max-height:none!important;
  margin:5px 0 0!important;padding:2px 9px 5px!important;background:transparent!important;
+ position:relative!important;
+}
+html.wpm-tools body .reply.wpf-new-ready:not(.wpe-collapsed):not(.wpe-block-hidden) > .wpf-new-row::before{
+ content:'';position:absolute;top:0;left:10px;right:10px;height:1px;background:rgba(128,128,128,.22);pointer-events:none;
 }
 html.wpm-tools body .reply.wpf-new-ready:not(.wpe-collapsed):not(.wpe-block-hidden) .wpf-native-hidden{display:none!important}
 html body .reply > .wpf-new-row .wpf-new-action,html body .reply > .wpf-new-row .wpf-new-date{
