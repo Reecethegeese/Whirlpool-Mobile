@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Post Footer Icons Preview
 // @namespace    wp-plus-preview
-// @version      1.4
+// @version      1.5
 // @description  Compact post footer with icons; hide URL when Share is available
 // @match        https://forums.whirlpool.net.au/thread/*
 // @grant        none
@@ -19,6 +19,10 @@ const paths={reply:'M9 10H4l5-5 M4 10l5 5 M4 10h9a6 6 0 0 1 6 6v3',herring:'M5 2
 const style=document.createElement('style');
 style.textContent=`
 html body .reply > .wpf-new-row{display:none!important}
+/* Native posts reserve space for their original footer. The replacement is in normal flow. */
+html.wpm-tools body .reply.wpf-new-ready:not(.wpe-collapsed):not(.wpe-block-hidden){
+ padding-bottom:0!important;min-height:0!important;height:auto!important;
+}
 html.wpm-tools body .reply.wpf-new-ready:not(.wpe-collapsed):not(.wpe-block-hidden) > .wpf-new-row{
  display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;
  gap:2px 4px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;
@@ -52,6 +56,9 @@ const classify=e=>{
 };
 function compactDate(raw,year=new Date().getFullYear()){
  const t=String(raw||'').trim().replace(/\s+/g,' ').replace(/^posted\s*/i,'').replace(/\s+(?:AEST|AEDT|ACST|ACDT|AWST|UTC|GMT)$/i,'');
+ // Compact edited posts too, while keeping the complete original timestamp in the title.
+ const edited=t.match(/^(.*?)\s*\(\s*edited\b[^)]*\)\s*$/i);
+ if(edited){const base=compactDate(edited[1],year);if(base)return base+' · ed.';}
  const clock='(\\d{1,2}:\\d{2})\\s*(am|pm)';
  let m=t.match(new RegExp('^(Today|Yesterday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\s+(?:at\\s+)?'+clock+'$','i'));
  if(m){
@@ -117,6 +124,7 @@ function sync(state){
  const raw=state.rawDate,short=compactDate(raw)||raw;
  if(state.date.textContent!==short)state.date.textContent=short;
  if(state.date.title!==raw)state.date.title=raw;
+ if(state.date.getAttribute('aria-label')!==raw)state.date.setAttribute('aria-label',raw);
 }
 function apply(post){
  if(!document.documentElement.classList.contains('wpm-tools')||post.matches('.wpe-collapsed,.wpe-block-hidden')){clear(post);return;}
