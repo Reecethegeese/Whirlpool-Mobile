@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WP+ Centred Category Headings Preview
 // @namespace    wp-plus-preview
-// @version      1.8
+// @version      1.9
 // @description  Centred Recent Activity headings, aligned titles and tags, and OP badges for thread starters
 // @match        https://forums.whirlpool.net.au/user/*
 // @grant        none
@@ -23,6 +23,7 @@
       'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links{display:inline!important;clear:none!important;float:none!important;width:auto!important;max-width:none!important;margin:0 0 0 4px!important;padding:0!important;vertical-align:baseline!important;text-align:left!important;white-space:normal!important;}' +
       'html body table.wpra-align-table .wpra-title-cell .wpa-thread-links a{display:inline!important;white-space:nowrap!important;vertical-align:baseline!important;}' +
       'html body table.wpra-align-table .wpra-title-cell button.wph-pin[data-wph-pin]{position:absolute!important;left:10px!important;width:20px!important;margin:0!important;padding:0!important;}' +
+      'html body table.wpra-align-table .wpra-title-cell button.wph-pin[data-wph-pin][aria-pressed="true"] svg{border-radius:50%!important;background:rgba(212,180,119,.22)!important;box-shadow:0 0 0 2px rgba(212,180,119,.22),0 0 0 3px #a67d2d!important;}' +
       'html body table.wpra-align-table .wpra-category{text-align:center!important;padding-left:10px!important;padding-right:10px!important;text-indent:0!important;}' +
       'html body table.wpra-align-table .wpra-category :is(a,div,span,b,strong){text-align:center!important;text-indent:0!important;margin-left:0!important;padding-left:0!important;}' +
       'html body table.wpra-align-table .wpra-reply-heading,html body table.wpra-align-table .wpra-reply-heading *{font-size:8px!important;font-weight:700!important;line-height:1.2!important;text-align:center!important;white-space:normal!important;letter-spacing:normal!important;-webkit-text-size-adjust:none!important;text-size-adjust:none!important;}' +
