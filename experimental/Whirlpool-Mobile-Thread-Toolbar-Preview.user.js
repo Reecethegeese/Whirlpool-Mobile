@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Experimental — Thread Toolbar Preview
-// @version 1.4.3
+// @version 1.4.4
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
 // @run-at document-end
@@ -231,9 +231,6 @@ function arrange(){
     const topLeft=mk('div',null,'wps-nav-side wps-preview-top-left'),topRight=mk('div',null,'wps-nav-side wps-preview-top-right');
     const moves=nodes.map((node,i)=>[node,document.createComment('WP+ original action '+i)]);
     const barMarker=document.createComment('WP+ original pagination position');
-    const replyStyle=getComputedStyle(reply);
-    reply.style.setProperty('--wps-reply-bg',replyStyle.backgroundColor);
-    reply.style.setProperty('--wps-reply-fg',replyStyle.color);
     for(const [node,marker] of moves)node.before(marker);
     bar.before(barMarker);
     row.classList.add('wps-preview-toolbar');
@@ -243,8 +240,8 @@ function arrange(){
     // All four controls remain descendants of the original .wpx-actions,
     // so main WP+ continues to find its pin and saved controls.
     row.append(top,outer);top.append(topLeft,searchButton,topRight);
-    topLeft.append(nodes[0]);topRight.append(nodes[1]);
-    outer.append(left,bar,right);left.append(nodes[2]);right.append(nodes[3]);
+    topLeft.append(nodes[0]);topRight.append(nodes[3]);
+    outer.append(left,bar,right);left.append(nodes[2]);right.append(nodes[1]);
     bar.classList.add('wps-middle');
     wrap.hidden=true;
     syncWatch(watch);
@@ -275,7 +272,7 @@ html body .wps-nav-side > *{margin:0!important;flex:none}
 html body .wps-nav-row .wpp-pagination.wps-middle{width:auto!important;min-width:0!important;margin:0!important;padding:0!important;gap:3px!important;border:0!important;background:transparent!important}
 html body .wps-nav-row .wpp-pagination.wps-middle > button:not(.wpp-current){padding:3px 4px!important;min-width:22px!important}
 html body .wps-nav-row .wpp-pagination.wps-middle > .wpp-current{padding:5px 8px!important}
-html body .wps-nav-side .wps-side-watch,html body .wps-nav-side .wps-side-saved{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 7px!important;margin:0!important;min-height:28px!important;box-sizing:border-box!important;font:600 12px/1.2 system-ui,sans-serif!important;white-space:nowrap!important;border-radius:7px!important;flex:none}
+html body .wps-nav-side .wps-side-watch,html body .wps-nav-side .wps-side-saved,html body .wps-nav-side .wps-preview-reply{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 7px!important;margin:0!important;min-height:28px!important;box-sizing:border-box!important;font:600 12px/1.2 system-ui,sans-serif!important;white-space:nowrap!important;border-radius:7px!important;flex:none}
 html body .wps-nav-side .wps-side-watch{border:1px solid #80808066!important;background:transparent!important;color:var(--wpm-text,inherit)!important}
 html body .wps-nav-side .wps-side-watch.wps-watch-active{background:#817a70!important;color:#fff!important;border-color:#817a70!important}
 html body .wps-nav-side .wps-side-saved{border:1px solid #80808066!important;background:transparent!important;color:var(--wpm-text,inherit)!important}
@@ -294,9 +291,9 @@ html body .wps-preview-toolbar .wps-nav-row .wps-nav-left{justify-content:flex-s
 html body .wps-preview-toolbar .wps-nav-row .wps-nav-right{justify-content:flex-end!important}
 html body .wps-preview-toolbar .wps-nav-row .wps-nav-side > *{width:min(100%,78px)!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
 html body .wps-preview-toolbar .wps-nav-row .wps-preview-control{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;box-sizing:border-box!important;min-height:29px!important;padding:4px 4px!important;margin:0!important;white-space:nowrap!important;font:600 11px/1.2 system-ui,sans-serif!important;border-radius:7px!important}
-html body .wps-preview-toolbar .wps-nav-row :is(.wps-preview-pin,.wps-preview-reply){width:78px!important;max-width:100%!important;min-width:0!important;height:27px!important;min-height:27px!important;padding:3px 3px!important;gap:2px!important;box-sizing:border-box!important;font-size:10.5px!important}
-html body .wps-preview-toolbar .wps-preview-pin svg{width:12px!important;height:12px!important;flex:none!important}
-html body .wps-preview-toolbar .wps-nav-row .wps-preview-reply{background:transparent!important;color:var(--wpm-text,inherit)!important;border:1px solid #80808066!important;box-shadow:none!important;text-shadow:none!important}
+html body .wps-preview-toolbar .wps-nav-row :is(.wps-preview-pin,.wps-side-saved){width:78px!important;max-width:100%!important;min-width:0!important;height:27px!important;min-height:27px!important;padding:3px 3px!important;gap:2px!important;box-sizing:border-box!important;font-size:10.5px!important}
+html body .wps-preview-toolbar .wps-nav-row :is(.wps-preview-pin,.wps-side-saved) svg{width:12px!important;height:12px!important;flex:none!important}
+html body .wps-preview-toolbar .wps-preview-top .wps-preview-reply{background:transparent!important;color:var(--wpm-text,inherit)!important;border:1px solid #80808066!important;box-shadow:none!important;text-shadow:none!important}
 #wps-thread-search{width:min(94vw,580px)!important;max-height:86vh!important;overflow:auto!important;box-sizing:border-box!important;border:1px solid #80808088!important;border-radius:16px!important;background:#20242c!important;color:#f3f5f8!important;color-scheme:dark!important;padding:15px!important;font:15px/1.45 system-ui,sans-serif!important;overscroll-behavior:contain}
 #wps-thread-search::backdrop{background:#0008}html body #wps-thread-search,html body #wps-thread-search *{box-sizing:border-box;color:#f3f5f8!important;text-shadow:none!important}html body #wps-thread-search input::placeholder{color:#b8c1cd!important;opacity:1!important}html body #wps-thread-search select,html body #wps-thread-search option{background:#29333f!important;color:#f3f5f8!important}
 #wps-thread-search header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
