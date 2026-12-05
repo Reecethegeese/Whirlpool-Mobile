@@ -30,7 +30,7 @@ function idOf(post){const direct=post.id.match(/^rr?(\d+)$/)?.[1];if(direct)retu
 function blockList(){try{const s=JSON.parse(localStorage.getItem('wpmPublic_v1:wpEnhancedSettings_v1')||'null');if(!s||s.block===false)return new Set();return new Set(String(s.blocked||'').split('\n').map(x=>x.split(',')[0].trim()).filter(x=>/^\d+$/.test(x)));}catch{return new Set();}}
 function extract(root,page,url,blocked,includeQuotes){
 const list=[];
-for(const [index,post] of $('.reply',root).entries()){
+for(const [index,post] of $$('.reply',root).entries()){
 const estimatedPage=(page-1)*SECTION_PAGES+Math.floor(index/20)+1;
 if(index>=SECTION_PAGES*20)break;
 if(post.matches('.wpe-block-hidden,.wpe-collapsed,[hidden]'))continue;
