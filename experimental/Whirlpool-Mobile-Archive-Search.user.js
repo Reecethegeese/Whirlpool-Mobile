@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 1.9
+// @version 1.10
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -203,8 +203,30 @@ function open(){
  search=btn('Search archive',run);search.className='wpa-primary';stop=btn('Stop',()=>controller?.abort());stop.disabled=true;
  const actions=mk('div',null,'wpa-archive-actions');actions.append(search,stop);
  const note=mk('p','Searches cover the latest archive section (up to approximately 40 pages).','wpa-scope-note');
+ const aboutPanel=mk('section',null,'wpa-about-panel');aboutPanel.id='wpa-archive-about';aboutPanel.hidden=true;
+ const aboutButton=btn('About archive search limits',()=>{
+  const expanded=aboutPanel.hidden;aboutPanel.hidden=!expanded;
+  aboutButton.setAttribute('aria-expanded',String(expanded));
+ });
+ aboutButton.className='wpa-about-button';aboutButton.setAttribute('aria-controls',aboutPanel.id);aboutButton.setAttribute('aria-expanded','false');
+ aboutPanel.append(mk('p','Archive search is designed to minimise requests to Whirlpool. It searches only the latest estimated public archive section, which contains up to approximately 40 normal pages (800 posts). The newest section may contain fewer posts. Searching additional sections would require additional requests, so this feature deliberately does not do that.'));
+ const limits=mk('ul');
+ for(const item of [
+  'Strictly one archive request attempt per thread page load, initiated manually by pressing Search archive.',
+  'At least 60 seconds between archive requests in the same browser tab, including after navigating or refreshing.',
+  'Only same-origin public archive URLs for the current thread are permitted. Ordinary thread pages are never fetched by the search.',
+  'No redirects, login credentials or cookies are sent with the archive request.',
+  'No automatic retries, prefetching, scheduled or background downloading.',
+  '3 MB response-size limit and 12-second request timeout. Stop or close the search to cancel an active request.',
+  'If a request fails, returns unexpected content or exceeds the limits, the search stops. There is no fallback to ordinary page scraping.',
+  'Downloaded posts are processed locally in memory; repeat searches, changes to search filters and showing more results require no additional archive requests.',
+  'At most 800 archive post elements are examined. Results are shown in batches of 100.',
+  'Archive HTML is parsed in an inert template, not inserted into the live page. No embedded archive media or scripts are intentionally loaded or executed.',
+  'The search cache is not saved permanently and is discarded when the page is unloaded.'
+ ])limits.append(mk('li',item));
+ aboutPanel.append(limits,mk('p','These safeguards reduce request volume, but do not imply Whirlpool approval. This feature is for limited personal testing pending moderator review.'));
  status=mk('p','');status.setAttribute('role','status');
- results=mk('div',null,'wpa-archive-results');dialog.append(head,query,author,exactLabel,label,actions,note,status,results);
+ results=mk('div',null,'wpa-archive-results');dialog.append(head,query,author,exactLabel,label,actions,note,aboutButton,aboutPanel,status,results);
  document.body.append(dialog);dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
  query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();}});
  }
@@ -225,6 +247,11 @@ html body .wps-preview-top.wpa-with-archive #wpa-archive-button{padding:5px 7px!
 html body #wpa-archive-search button[hidden]{display:none!important}
 #wpa-archive-search button{border:1px solid #8888!important;border-radius:8px!important;padding:8px!important;font:600 13px system-ui,sans-serif!important;color:inherit!important;background:#8882!important;cursor:pointer;white-space:normal!important}
 #wpa-archive-search button.wpa-primary{background:#2563eb!important;border-color:#2563eb!important;padding:9px 15px!important}\nhtml body #wpa-archive-search .wpa-scope-note{font-size:13px!important;color:#b8c1cd!important}\n#wpa-archive-search button:disabled{opacity:.4!important;cursor:default}
+html body #wpa-archive-search .wpa-about-panel[hidden]{display:none!important}
+html body #wpa-archive-search .wpa-about-button{background:transparent!important;border-color:#8886!important;color:#9dc9ff!important;font-size:13px!important;margin:2px 0 6px!important;text-align:left}
+#wpa-archive-search .wpa-about-panel{border:1px solid #8885;border-radius:9px;padding:10px;margin:3px 0 10px;font-size:13px;line-height:1.45}
+#wpa-archive-search .wpa-about-panel ul{padding-left:20px!important;margin:8px 0!important;list-style:disc!important}
+#wpa-archive-search .wpa-about-panel li{display:list-item!important;margin:5px 0!important}
 #wpa-archive-search .wpa-archive-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 #wpa-archive-search .wpa-archive-result{border-top:1px solid #8885;padding:10px 0!important;overflow-wrap:anywhere}
 #wpa-archive-search .wpa-archive-result a{font-weight:700!important;color:inherit!important;text-decoration:underline!important}
