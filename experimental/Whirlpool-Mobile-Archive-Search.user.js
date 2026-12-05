@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 2.6
+// @version 2.7
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -29,6 +29,34 @@ function highlighted(node,body,terms){const x=snippet(body,terms),low=x.text.toL
 
 function idOf(post){const direct=post.id.match(/^rr?(\d+)$/)?.[1];if(direct)return direct;for(const e of $$('[id],[name]',post)){const m=(e.id||e.getAttribute('name')||'').match(/^r(\d+)$/);if(m)return m[1];}for(let e=post.previousElementSibling,i=0;e&&i<3&&!e.matches('.reply');e=e.previousElementSibling,i++){const m=(e.id||e.getAttribute('name')||'').match(/^r(\d+)$/);if(m)return m[1];}return null;}
 function blockList(){try{const s=JSON.parse(localStorage.getItem('wpmPublic_v1:wpEnhancedSettings_v1')||'null');if(!s||s.block===false)return new Set();return new Set(String(s.blocked||'').split('\n').map(x=>x.split(',')[0].trim()).filter(x=>/^\d+$/.test(x)));}catch{return new Set();}}
+function postDate(metadata){
+ const nodes=$$('time,.replydate,.replytime,.replyposted,.postdate,.posted,[datetime]',metadata);
+ const dateLike=t=>/^(?:posted\s+)?(?:today\b|yesterday\b|\d{4}[-/](?:[a-z]{3}|\d{1,2})[-/]\d{1,2}\b|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b|\d{1,2}\s+[a-z]{3,9}\s+\d{4}\b)/i.test(t);
+ const clean=t=>normal(t).replace(/^posted\s+/i,'').replace(/\s+edited\b.*$/i,'');
+ const candidates=[...nodes,...$$('*',metadata).filter(e=>!e.closest('.replyuser,.replyuser-inner')&&e.children.length<4)];
+ let fallback='';
+ for(const e of candidates){
+  const t=clean(e.textContent),title=clean(e.getAttribute('title')),iso=normal(e.getAttribute('datetime'));
+  if(iso&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso)){
+   if(t&&dateLike(t)&&/\d{1,2}:\d{2}/.test(t))return t;
+   return iso.replace('T',' ').replace(/(\d{2}:\d{2}):\d{2}(?:\.\d+)?/,'$1');
+  }
+  for(const value of [t,title]){
+   if(!value||value.length>110||!dateLike(value))continue;
+   if(/\d{1,2}:\d{2}/.test(value))return value;
+   if(!fallback)fallback=value;
+  }
+ }
+ return fallback;
+}
+function orderPosts(posts,newest){
+ // Native numeric reply IDs provide chronological order; otherwise retain archive order.
+ const allIds=posts.every(p=>Number.isSafeInteger(p.postId)&&p.postId>0);
+ return [...posts].sort((a,b)=>{
+  const delta=allIds?(a.postId-b.postId||a.order-b.order):a.order-b.order;
+  return newest?-delta:delta;
+ });
+}
 function extract(root,page,url,includeQuotes){
 const list=[];
 for(const [index,post] of $$('.reply',root).entries()){
@@ -70,7 +98,7 @@ if(!link&&id){
 // If there is no native normal-view permalink, open the exact archive post instead.
 if(!link&&id){const u=archiveURL(url.href);if(u){u.hash='r'+id;link=u.href;}}
 if(!link)continue;
-list.push({key:id||link,aid,author:normal(author.textContent.replace(/⭐/g,'')),date:normal($('.replydate',post)?.textContent||$('time',post)?.textContent||''),body:text,page:estimatedPage,link});
+list.push({key:id||link,postId:id?Number(id):null,order:index,aid,author:normal(author.textContent.replace(/⭐/g,'')),date:postDate(metadata),body:text,page:estimatedPage,link});
 }
 return list;
 }
@@ -176,8 +204,13 @@ async function run(){
  try{
  const wasCached=!!cache,data=await getArchive(),allPosts=quotes.checked?data.withQuotes:data.withoutQuotes;
  const blocked=blockList(),posts=filterBlocked(allPosts,blocked,includeBlocked.checked),excluded=allPosts.length-posts.length;
- const matches=posts.filter(p=>matchPost(p,terms,name));
- let shown=0;
+ const found=posts.filter(p=>matchPost(p,terms,name));
+ let newest=true,matches=orderPosts(found,newest),shown=0,list=mk('div');
+ const sortRow=mk('div',null,'wpa-sort-row'),sortButton=btn('Newest first ↓',()=>{
+  newest=!newest;sortButton.textContent=newest?'Newest first ↓':'Oldest first ↑';matches=orderPosts(found,newest);shown=0;list.replaceChildren();showMore();
+ });
+ sortButton.setAttribute('aria-label','Toggle newest or oldest first');
+ if(found.length){sortRow.append(mk('small','Sort results'),sortButton);results.append(sortRow,list);}
  function showMore(){
  const end=Math.min(matches.length,shown+MAX_RESULTS);
  for(const p of matches.slice(shown,end)){
@@ -188,11 +221,11 @@ async function run(){
  go.href=p.link;go.title=link.title;go.setAttribute('aria-label','Go to post by '+p.author);
  go.addEventListener('click',()=>{if(dialog?.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
  resultHead.append(link,go);
- const body=mk('p');highlighted(body,p.body,terms);row.append(resultHead);if(blocked.has(p.aid))row.append(mk('small','Blocked user'));if(p.date)row.append(mk('small',p.date));row.append(body);results.append(row);
+ const body=mk('p');highlighted(body,p.body,terms);row.append(resultHead);if(blocked.has(p.aid))row.append(mk('small','Blocked user'));row.append(mk('small',p.date||'Date and time unavailable','wpa-result-date'));row.append(body);list.append(row);
  }
  shown=end;
  status.textContent=matches.length+' matches · '+posts.length+' searchable posts of '+data.archivePosts+' archive posts · '+(excluded?excluded+' blocked posts excluded · ':'')+(wasCached?'0 new requests (memory cache)':requests+' archive request(s) · '+(bytes/1024).toFixed(0)+' KB')+' · '+'Archive section '+data.section+' · Estimated pages '+range.first+'–'+range.last+' · '+'Showing '+shown+' of '+matches.length+'.';
- if(shown<matches.length){const more=btn('Show next '+Math.min(MAX_RESULTS,matches.length-shown)+' results (no requests)',()=>{more.remove();showMore();});results.append(more);}
+ if(shown<matches.length){const more=btn('Show next '+Math.min(MAX_RESULTS,matches.length-shown)+' results (no requests)',()=>{more.remove();showMore();});list.append(more);}
  }
  showMore();
  if(!matches.length){
@@ -241,7 +274,7 @@ function open(){
  if(!dialog){
  dialog=mk('dialog');dialog.id='wpa-archive-search';
  const grip=mk('div',null,'wpa-swipe-grip');grip.setAttribute('aria-hidden','true');
- const close=btn('Close',()=>dialog.close()),head=mk('header'),heading=mk('div');heading.append(mk('h2','Search archive'),mk('small','v2.6 · Private test'));head.append(heading,close);
+ const close=btn('Close',()=>dialog.close()),head=mk('header'),heading=mk('div');heading.append(mk('h2','Search archive'),mk('small','v2.7 · Private test'));head.append(heading,close);
  query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');query.name='wp_archive_terms';
  author=mk('input');author.type='search';author.placeholder='Post author (optional)';author.maxLength=80;author.setAttribute('aria-label','Filter by post author');author.name='wp_archive_post_author';
  for(const field of [query,author]){
@@ -309,6 +342,9 @@ html body #wpa-archive-search .wpa-about-button{background:transparent!important
 #wpa-archive-search .wpa-archive-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 #wpa-archive-search .wpa-archive-result{border-top:1px solid #8885;padding:10px 0!important;overflow-wrap:anywhere}
 #wpa-archive-search .wpa-archive-result a{font-weight:700!important;color:inherit!important;text-decoration:underline!important}
+#wpa-archive-search .wpa-sort-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+html body #wpa-archive-search .wpa-sort-row button{color:#9dc9ff!important;border-color:#9dc9ff66!important;font-size:13px!important}
+html body #wpa-archive-search .wpa-result-date{font-size:12px!important;margin:3px 0 6px!important}
 #wpa-archive-search .wpa-result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 #wpa-archive-search .wpa-result-head>a:first-child{min-width:0;overflow-wrap:anywhere}
 html body #wpa-archive-search .wpa-archive-result a.wpa-go-post{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;white-space:nowrap!important;padding:6px 10px!important;min-height:32px;line-height:1.25!important;border:1px solid #9dc9ff66!important;border-radius:7px!important;background:#9dc9ff12!important;color:#9dc9ff!important;font:600 12px system-ui,sans-serif!important;text-decoration:none!important}
