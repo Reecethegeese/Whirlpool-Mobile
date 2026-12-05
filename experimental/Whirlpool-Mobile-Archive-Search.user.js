@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 1.6
+// @version 1.7
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -170,6 +170,9 @@ async function getArchive(){
  cache={withQuotes,withoutQuotes,partial:sections.size>1||hasMore(root,archive),total:$$('.reply',root).length,section:sectionNumber(archive)};
  loadMs=Math.round(performance.now()-started);
  return cache;
+ }catch(e){
+ // Cancel unread response bodies on header, URL, and format rejection.
+ controller.abort();throw e;
  }finally{clearTimeout(timeout);controller=null;}
 }
 async function run(){
@@ -201,7 +204,7 @@ async function run(){
 function open(){
  if(!dialog){
  dialog=mk('dialog');dialog.id='wpa-archive-search';
- const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.6'),close);
+ const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Archive search · test 1.7'),close);
  query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
  author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
  quotes=mk('input');quotes.type='checkbox';const label=mk('label');label.append(quotes,' Include quoted text');

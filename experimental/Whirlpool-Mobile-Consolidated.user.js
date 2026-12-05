@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Consolidated Preview
 // @namespace wp-plus-preview
-// @version 1.0.2
+// @version 1.0.3
 // @description Combined experimental suite; preserves approved layouts and existing preferences
 // @match https://forums.whirlpool.net.au/*
 // @grant none
@@ -7206,26 +7206,9 @@ function makeResult(p,terms){const row=mk('article',null,'wps-result'),a=mk('a',
 function render(terms){results.replaceChildren();for(const p of Array.from(matches.values()).slice(0,MAX_RESULTS))results.append(makeResult(p,terms));}
 function addPosts(posts,terms,name){for(const p of posts)if(matchPost(p,terms,name)&&!matches.has(p.key))matches.set(p.key,p);}
 function summary(){return matches.size+' matching posts · '+checked.size+' page'+(checked.size===1?'':'s')+' searched'+(matches.size>MAX_RESULTS?' · first '+MAX_RESULTS+' shown':'');}
-async function getPage(p,signal){
-if(p===currentInfo.current)return {root:document,url:here};
-if(cache.has(p))return cache.get(p);
-const url=pageURL(p);
-const timeout=setTimeout(()=>controller?.abort('timeout'),15000);
-try{
-const res=await fetch(url.href,{credentials:'same-origin',redirect:'error',signal,cache:'no-store',headers:{Accept:'text/html'}});
-if(!res.ok)throw Error('Page '+p+' returned HTTP '+res.status);
-if(!/text\/html/i.test(res.headers.get('content-type')||''))throw Error('Unexpected page format');
-if(Number(res.headers.get('content-length')||0)>MAX_BYTES)throw Error('Page too large');
-let html='';
-if(res.body?.getReader){const reader=res.body.getReader(),decoder=new TextDecoder();let bytes=0;try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>MAX_BYTES){await reader.cancel();throw Error('Page too large');}html+=decoder.decode(value,{stream:true});}html+=decoder.decode();}finally{reader.releaseLock();}}
-else{html=await res.text();if(html.length>MAX_BYTES)throw Error('Page too large');}
-const template=document.createElement('template');template.innerHTML=html;const root=template.content;
-if(!$('.reply .replytext',root))throw Error('No readable posts on page '+p+' — search stopped');
-const info=pageInfo(root,url);
-const marked=$$('#head_pagination [aria-current="page"],#foot_pagination [aria-current="page"],#head_pagination .current,#foot_pagination .current,#head_pagination .selected,#foot_pagination .selected',root).map(e=>normal(e.textContent)).filter(t=>/^[1-9]\d*$/.test(t));
-if(info.current!==p||marked.length&&marked.every(t=>Number(t)!==p))throw Error('Unexpected page number — search stopped');
-const entry={root,url};cache.set(p,entry);while(cache.size>10)cache.delete(cache.keys().next().value);return entry;
-}finally{clearTimeout(timeout);}
+async function getPage(p){
+ if(p!==currentInfo.current)throw Error('Only the already open page can be searched.');
+ return {root:document,url:here};
 }
 async function run(continuing=false){
 if(busy)return;
@@ -7236,7 +7219,7 @@ const signature=JSON.stringify([terms,name,quotes.checked,scope.value]);
 currentInfo=pageInfo(document,here);
 if(continuing&&signature!==lastQuery){status.textContent='Search options changed. Tap Search to start again.';return;}
 if(!continuing){
-    searchScope=scope.value;
+    searchScope='current';
     const first=searchScope==='current'?currentInfo.current:searchScope==='latest'?Math.max(1,currentInfo.last-4):1;
     if(!first){status.textContent='Cannot identify the current page. Open a numbered thread page.';return;}
     const end=searchScope==='current'?first:currentInfo.last;
@@ -7277,7 +7260,7 @@ const header=mk('header');header.append(mk('h2','Search this thread · v1.3'),bt
 query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
 author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
 scope=mk('select');scope.setAttribute('aria-label','Search range');
-for(const [v,t] of [['all','Whole thread (default)'],['current','Current page only'],['latest','Latest 5 pages']]){const o=mk('option',t);o.value=v;scope.append(o);}
+for(const [v,t] of [['current','Current page only']]){const o=mk('option',t);o.value=v;scope.append(o);}
 const range=mk('label','Search range');range.append(scope);
 quotes=mk('input');quotes.type='checkbox';const quoteLabel=mk('label');quoteLabel.append(quotes,' Include quoted text');
 const actions=mk('div',null,'wps-actions');
