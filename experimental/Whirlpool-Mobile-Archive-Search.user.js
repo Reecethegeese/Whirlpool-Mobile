@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 2.5
+// @version 2.6
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -241,9 +241,13 @@ function open(){
  if(!dialog){
  dialog=mk('dialog');dialog.id='wpa-archive-search';
  const grip=mk('div',null,'wpa-swipe-grip');grip.setAttribute('aria-hidden','true');
- const close=btn('Close',()=>dialog.close()),head=mk('header'),heading=mk('div');heading.append(mk('h2','Search archive'),mk('small','v2.5 · Private test'));head.append(heading,close);
- query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
- author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
+ const close=btn('Close',()=>dialog.close()),head=mk('header'),heading=mk('div');heading.append(mk('h2','Search archive'),mk('small','v2.6 · Private test'));head.append(heading,close);
+ query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');query.name='wp_archive_terms';
+ author=mk('input');author.type='search';author.placeholder='Post author (optional)';author.maxLength=80;author.setAttribute('aria-label','Filter by post author');author.name='wp_archive_post_author';
+ for(const field of [query,author]){
+  field.autocomplete='off';field.autocapitalize='none';field.spellcheck=false;
+  field.setAttribute('data-lpignore','true');field.setAttribute('data-1p-ignore','true');field.setAttribute('data-bwignore','true');field.setAttribute('data-form-type','other');
+ }
  quotes=mk('input');quotes.type='checkbox';const label=mk('label');label.append(quotes,' Include quoted text');
  exact=mk('input');exact.type='checkbox';const exactLabel=mk('label');exactLabel.append(exact,' Exact phrase');
  includeBlocked=mk('input');includeBlocked.type='checkbox';const blockedLabel=mk('label');blockedLabel.append(includeBlocked,' Include blocked users');
