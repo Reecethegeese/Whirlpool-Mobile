@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 2.3
+// @version 2.4
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -28,7 +28,7 @@ function highlighted(node,body,terms){const x=snippet(body,terms),low=x.text.toL
 
 function idOf(post){const direct=post.id.match(/^rr?(\d+)$/)?.[1];if(direct)return direct;for(const e of $$('[id],[name]',post)){const m=(e.id||e.getAttribute('name')||'').match(/^r(\d+)$/);if(m)return m[1];}for(let e=post.previousElementSibling,i=0;e&&i<3&&!e.matches('.reply');e=e.previousElementSibling,i++){const m=(e.id||e.getAttribute('name')||'').match(/^r(\d+)$/);if(m)return m[1];}return null;}
 function blockList(){try{const s=JSON.parse(localStorage.getItem('wpmPublic_v1:wpEnhancedSettings_v1')||'null');if(!s||s.block===false)return new Set();return new Set(String(s.blocked||'').split('\n').map(x=>x.split(',')[0].trim()).filter(x=>/^\d+$/.test(x)));}catch{return new Set();}}
-function extract(root,page,url,blocked,includeQuotes){
+function extract(root,page,url,includeQuotes){
 const list=[];
 for(const [index,post] of $$('.reply',root).entries()){
 const estimatedPage=(page-1)*SECTION_PAGES+Math.floor(index/20)+1;
@@ -36,7 +36,7 @@ if(index>=SECTION_PAGES*20)break;
 if(post.matches('.wpe-block-hidden,.wpe-collapsed,[hidden]'))continue;
 const author=$$('.replyuser a[href],.replyuser-inner a[href]',post).find(a=>{try{return /^\/user\/\d+\/?$/.test(new URL(a.getAttribute('href'),url).pathname);}catch{return false;}});
 const body=$('.replytext',post);if(!author||!body||body.hidden)continue;
-const aid=new URL(author.getAttribute('href'),url).pathname.match(/\d+/)?.[0];if(blocked.has(aid))continue;
+const aid=new URL(author.getAttribute('href'),url).pathname.match(/\d+/)?.[0];
 const copy=body.cloneNode(true);
 for(const e of $$('script,style,button,iframe,object,embed,template,.wpe-media,.wpe-quick-users,.wpm-toolbar,.wpe-block-placeholder,[hidden]',copy))e.remove();
 if(!includeQuotes)for(const e of $$('blockquote,p.reference,.quote,.quoted',copy))e.remove();
@@ -68,7 +68,7 @@ if(!link&&id){
 // If there is no native normal-view permalink, open the exact archive post instead.
 if(!link&&id){const u=archiveURL(url.href);if(u){u.hash='r'+id;link=u.href;}}
 if(!link)continue;
-list.push({key:id||link,author:normal(author.textContent.replace(/⭐/g,'')),date:normal($('.replydate',post)?.textContent||$('time',post)?.textContent||''),body:text,page:estimatedPage,link});
+list.push({key:id||link,aid,author:normal(author.textContent.replace(/⭐/g,'')),date:normal($('.replydate',post)?.textContent||$('time',post)?.textContent||''),body:text,page:estimatedPage,link});
 }
 return list;
 }
@@ -114,7 +114,7 @@ function configureRange(){
  }
  return sections.size>0;
 }
-let cache=null,attempted=false,requests=0,bytes=0,loadMs=0,controller=null,busy=false,dialog,query,author,quotes,exact,search,stop,status,results;
+let cache=null,attempted=false,requests=0,bytes=0,loadMs=0,controller=null,busy=false,dialog,query,author,quotes,exact,includeBlocked,search,stop,status,results;
 const requestKey='wpArchiveTestLastRequest';
 function previousRequest(){
  try{return Number(sessionStorage.getItem(requestKey)||0);}catch{throw Error('Session storage unavailable; request not made.');}
@@ -145,8 +145,7 @@ async function fetchSection(archive,signal){
  const root=template.content;
  const back=$$('a[href]',root).some(a=>{try{const u=new URL(a.getAttribute('href'),archive);return u.origin===here.origin&&u.pathname.replace(/\/$/,'')==='/thread/'+thread&&!a.closest('.reply');}catch{return false;}});
  if(!back||!$('.reply .replytext',root))throw Error('Unrecognised archive markup. No other pages requested.');
- const blocked=blockList();
- return {withQuotes:extract(root,n,archive,blocked,true),withoutQuotes:extract(root,n,archive,blocked,false)};
+ return {archivePosts:$$('.reply',root).length,withQuotes:extract(root,n,archive,true),withoutQuotes:extract(root,n,archive,false)};
  }finally{clearTimeout(timeout);signal.removeEventListener('abort',abort);requestController.abort();}
 }
 async function getArchive(){
@@ -165,6 +164,7 @@ async function getArchive(){
   return cache;
  }finally{loadMs=Math.round(performance.now()-started);controller=null;}
 }
+function filterBlocked(posts,blocked,include){return include?posts:posts.filter(p=>!blocked.has(p.aid));}
 async function run(){
  if(busy)return;
  const terms=exact.checked?[normal(query.value).toLowerCase()].filter(Boolean):queryTerms(query.value),name=normal(author.value);
@@ -172,7 +172,8 @@ async function run(){
  busy=true;search.disabled=true;stop.disabled=false;results.replaceChildren();
  status.textContent=cache?'Searching cached archive locally…':'Preparing recent archive search…';
  try{
- const wasCached=!!cache,data=await getArchive(),posts=quotes.checked?data.withQuotes:data.withoutQuotes;
+ const wasCached=!!cache,data=await getArchive(),allPosts=quotes.checked?data.withQuotes:data.withoutQuotes;
+ const blocked=blockList(),posts=filterBlocked(allPosts,blocked,includeBlocked.checked),excluded=allPosts.length-posts.length;
  const matches=posts.filter(p=>matchPost(p,terms,name));
  let shown=0;
  function showMore(){
@@ -185,10 +186,10 @@ async function run(){
  go.href=p.link;go.title=link.title;go.setAttribute('aria-label','Go to post by '+p.author);
  go.addEventListener('click',()=>{if(dialog?.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
  resultHead.append(link,go);
- const body=mk('p');highlighted(body,p.body,terms);row.append(resultHead);if(p.date)row.append(mk('small',p.date));row.append(body);results.append(row);
+ const body=mk('p');highlighted(body,p.body,terms);row.append(resultHead);if(blocked.has(p.aid))row.append(mk('small','Blocked user'));if(p.date)row.append(mk('small',p.date));row.append(body);results.append(row);
  }
  shown=end;
- status.textContent=matches.length+' matches · '+posts.length+' searchable posts · '+(wasCached?'0 new requests (memory cache)':requests+' archive request(s) · '+(bytes/1024).toFixed(0)+' KB')+' · '+'Latest archive section only · '+'Showing '+shown+' of '+matches.length+'.';
+ status.textContent=matches.length+' matches · '+posts.length+' searchable posts of '+data.archivePosts+' archive posts · '+(excluded?excluded+' blocked posts excluded · ':'')+(wasCached?'0 new requests (memory cache)':requests+' archive request(s) · '+(bytes/1024).toFixed(0)+' KB')+' · '+'Latest archive section only · '+'Showing '+shown+' of '+matches.length+'.';
  if(shown<matches.length){const more=btn('Show next '+Math.min(MAX_RESULTS,matches.length-shown)+' results (no requests)',()=>{more.remove();showMore();});results.append(more);}
  }
  showMore();
@@ -235,6 +236,7 @@ function open(){
  author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
  quotes=mk('input');quotes.type='checkbox';const label=mk('label');label.append(quotes,' Include quoted text');
  exact=mk('input');exact.type='checkbox';const exactLabel=mk('label');exactLabel.append(exact,' Exact phrase');
+ includeBlocked=mk('input');includeBlocked.type='checkbox';const blockedLabel=mk('label');blockedLabel.append(includeBlocked,' Include blocked users');
  search=btn('Search archive',run);search.className='wpa-primary';stop=btn('Stop',()=>controller?.abort());stop.disabled=true;
  const actions=mk('div',null,'wpa-archive-actions');actions.append(search,stop);
  const note=mk('p','Searches cover the latest archive section (up to approximately 40 pages).','wpa-scope-note');
@@ -256,12 +258,13 @@ function open(){
   'If a request fails, returns unexpected content or exceeds the limits, the search stops. There is no fallback to ordinary page scraping.',
   'Downloaded posts are processed locally in memory; repeat searches, changes to search filters and showing more results require no additional archive requests.',
   'At most 800 archive post elements are examined. Results are shown in batches of 100.',
+  'Blocked users are excluded by default. Include blocked users changes only the local search filter, not your block list, and makes no additional archive requests.',
   'Archive HTML is parsed in an inert template, not inserted into the live page. No embedded archive media or scripts are intentionally loaded or executed.',
   'The search cache is not saved permanently and is discarded when the page is unloaded.'
  ])limits.append(mk('li',item));
  aboutPanel.append(limits,mk('p','These safeguards reduce request volume, but do not imply Whirlpool approval. This feature is for limited personal testing pending moderator review.'));
  status=mk('p','');status.setAttribute('role','status');
- results=mk('div',null,'wpa-archive-results');dialog.append(grip,head,query,author,exactLabel,label,actions,note,aboutButton,aboutPanel,status,results);enableSwipeClose(dialog);
+ results=mk('div',null,'wpa-archive-results');dialog.append(grip,head,query,author,exactLabel,label,blockedLabel,actions,note,aboutButton,aboutPanel,status,results);enableSwipeClose(dialog);
  document.body.append(dialog);dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
  query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();}});
  }
