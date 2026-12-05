@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 2.2
+// @version 2.3
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -156,7 +156,6 @@ async function getArchive(){
  const n=range.lastSection,archive=archiveURL(sections.get(n));
  if(!archive)throw Error('Invalid archive URL. No request made.');
  if(Date.now()-previousRequest()<REQUEST_GAP)throw Error('Limited test: wait at least 60 seconds between archive requests.');
- if(!nativeSections.has(n)&&!confirm('Search the latest estimated archive section of this public thread? One anonymous archive request only.'))throw Error('Cancelled.');
  controller=new AbortController();
  const signal=controller.signal,started=performance.now();
  try{
