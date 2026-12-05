@@ -1,14 +1,14 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Personal Build
 // @namespace wp-plus-personal
-// @version 1.0.3
+// @version 1.0.4
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal.user.js
 // @match https://forums.whirlpool.net.au/*
 // @grant none
 // @run-at document-start
 // ==/UserScript==
-// Personal build — based on Public Beta 4.1 plus Archive Search 2.7.
+// Personal build — based on Public Beta 4.1 plus Archive Search 2.8.
 // Experimental personal use only; do not distribute pending moderator review.
 // Enable only one WP+ userscript at a time.
 // Existing storage keys are retained, including separate post footer preferences.
@@ -3675,7 +3675,7 @@ function importExtras(data){
 // ==========================================
 
 // SOFTWARE UPDATES — live GitHub releases only.
-const WP_UPDATE_VERSION='1.0.3';
+const WP_UPDATE_VERSION='1.0.4';
 const WP_UPDATE_INSTALL='https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal.user.js';
 const WP_UPDATE_RELEASE=WP_UPDATE_INSTALL;
 
@@ -3759,7 +3759,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Personal Build — v1.0.3'));
+    section.append(make('h3','Software updates'),make('small','Installed: Personal Build — v1.0.4'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -8209,7 +8209,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else startCompanions();
 })();
 
-// ===== Bundled: Archive Search v2.7 (personal testing only) =====
+// ===== Bundled: Archive Search v2.8 (personal testing only) =====
 ;(function startPersonalArchive(){
 function start(){
 if(!window.__wpUnified)return;
@@ -8439,15 +8439,17 @@ async function run(){
    details.append(summary,mk('p',names.join(' · ')));results.append(details);
   }
  }
+ const area=$('.wpa-scroll-body',dialog);
+ if(area)area.scrollTop+=status.getBoundingClientRect().top-area.getBoundingClientRect().top-8;
  }catch(e){status.textContent=(e.name==='AbortError'?'Stopped or timed out':String(e.message||e))+' · '+requests+' archive request(s).';}
  finally{busy=false;search.disabled=false;stop.disabled=true;}
 }
-function enableSwipeClose(panel){
+function enableSwipeClose(panel,handle){
  let start=null;
  function reset(){start=null;}
  panel.addEventListener('touchstart',e=>{
   reset();
-  if(e.touches.length!==1||panel.scrollTop>2||e.target.closest('button,a,input,select,textarea,label,[contenteditable]'))return;
+  if(e.touches.length!==1||!handle.contains(e.target)||e.target.closest('button,a,input,select,textarea,label,[contenteditable]'))return;
   const t=e.touches[0];start={id:t.identifier,x:t.clientX,y:t.clientY};
  },{passive:true});
  panel.addEventListener('touchmove',e=>{
@@ -8477,7 +8479,7 @@ function open(){
  if(!dialog){
  dialog=mk('dialog');dialog.id='wpa-archive-search';
  const grip=mk('div',null,'wpa-swipe-grip');grip.setAttribute('aria-hidden','true');
- const close=btn('Close',()=>dialog.close()),head=mk('header'),heading=mk('div');heading.append(mk('h2','Search archive'),mk('small','v2.7 · Private test'));head.append(heading,close);
+ const close=btn('Close',()=>dialog.close()),head=mk('header'),heading=mk('div');heading.append(mk('h2','Search archive'),mk('small','v2.8 · Private test'));head.append(heading,close);
  query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');query.name='wp_archive_terms';
  author=mk('input');author.type='search';author.placeholder='Post author (optional)';author.maxLength=80;author.setAttribute('aria-label','Filter by post author');author.name='wp_archive_post_author';
  for(const field of [query,author]){
@@ -8514,11 +8516,14 @@ function open(){
  ])limits.append(mk('li',item));
  aboutPanel.append(limits,mk('p','These safeguards reduce request volume, but do not imply Whirlpool approval. This feature is for limited personal testing pending moderator review.'));
  status=mk('p','');status.setAttribute('role','status');
- results=mk('div',null,'wpa-archive-results');dialog.append(grip,head,query,author,exactLabel,label,blockedLabel,actions,note,aboutButton,aboutPanel,status,results);enableSwipeClose(dialog);
+ results=mk('div',null,'wpa-archive-results');
+ const fixedHead=mk('div',null,'wpa-fixed-head');fixedHead.append(grip,head);
+ const scrollBody=mk('div',null,'wpa-scroll-body');scrollBody.append(query,author,exactLabel,label,blockedLabel,actions,note,aboutButton,aboutPanel,status,results);
+ dialog.append(fixedHead,scrollBody);enableSwipeClose(dialog,fixedHead);
  document.body.append(dialog);dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
  query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();}});
  }
- if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');dialog.scrollTop=0;}
+ if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');$('.wpa-scroll-body',dialog).scrollTop=0;}
 }
 const style=mk('style');style.textContent=`
 #wpa-archive-entry{display:flex;justify-content:center;margin:8px 0}
@@ -8526,7 +8531,12 @@ html body .wps-preview-top.wpa-with-archive{grid-template-columns:minmax(0,1fr) 
 html body .wps-preview-top.wpa-with-archive #wpa-archive-entry{margin:0!important;min-width:0}
 html body .wps-preview-top.wpa-with-archive #wpa-archive-button{padding:5px 7px!important;font-size:12px!important;white-space:nowrap!important}
 #wpa-archive-button{padding:7px 12px;border:1px solid #8887;border-radius:9px;background:transparent;color:inherit;font:600 13px system-ui,sans-serif}
-#wpa-archive-search{width:min(94vw,580px)!important;max-height:76vh!important;max-height:76dvh!important;margin:auto!important;inset:0!important;overflow:auto!important;box-sizing:border-box!important;border:1px solid #80808088!important;border-radius:16px!important;background:#20242c!important;color:#f3f5f8!important;color-scheme:dark!important;padding:15px!important;font:15px/1.45 system-ui,sans-serif!important;overscroll-behavior:contain}
+#wpa-archive-search{width:min(94vw,580px)!important;max-height:70vh!important;max-height:70svh!important;margin:auto!important;inset:0!important;overflow:hidden!important;box-sizing:border-box!important;border:1px solid #80808088!important;border-radius:16px!important;background:#20242c!important;color:#f3f5f8!important;color-scheme:dark!important;padding:0!important;font:15px/1.45 system-ui,sans-serif!important;overscroll-behavior:contain}
+html body #wpa-archive-search[open]{display:flex!important;flex-direction:column!important;position:fixed!important;inset:0!important;margin:auto!important;height:fit-content!important;min-height:0!important;width:min(90vw,580px)!important}
+html body #wpa-archive-search:not([open]){display:none!important}
+html body #wpa-archive-search .wpa-fixed-head{flex:0 0 auto;min-width:0;padding:12px 15px 9px;background:#20242c;border-bottom:1px solid #80808044;touch-action:none}
+html body #wpa-archive-search .wpa-scroll-body{flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;padding:12px 15px 15px;-webkit-overflow-scrolling:touch}
+html body #wpa-archive-search .wpa-fixed-head header{margin:0!important}
 #wpa-archive-search::backdrop{background:#0008}html body #wpa-archive-search,html body #wpa-archive-search *{box-sizing:border-box;color:#f3f5f8!important;text-shadow:none!important}html body #wpa-archive-search input::placeholder{color:#b8c1cd!important;opacity:1!important}html body #wpa-archive-search select,html body #wpa-archive-search option{background:#29333f!important;color:#f3f5f8!important}
 #wpa-archive-search .wpa-swipe-grip{height:18px;margin:-6px 0 3px!important;display:flex;justify-content:center;align-items:center;touch-action:none}
 #wpa-archive-search .wpa-swipe-grip::before{content:'';width:35px;height:4px;border-radius:4px;background:#a7b2c280}
