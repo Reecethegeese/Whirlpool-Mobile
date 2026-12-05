@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 1.8
+// @version 1.9
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -16,7 +16,7 @@ if(window.__wpArchiveSearchTest||window.__wpThreadSearchExperiment)return;
 const here=new URL(location.href),thread=here.pathname.match(/^\/thread\/([a-z0-9]+)\/?$/i)?.[1];
 if(!thread||here.origin!=='https://forums.whirlpool.net.au'||['action','ux','ur','um'].some(k=>here.searchParams.has(k)))return;
 window.__wpArchiveSearchTest=true;
-const MAX_BYTES=3000000,MAX_RESULTS=100,MAX_SECTIONS=4,REQUEST_GAP=60000;
+const MAX_BYTES=3000000,MAX_RESULTS=100,MAX_SECTIONS=1,REQUEST_GAP=60000;
 const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>Array.from(r.querySelectorAll(q));
 const mk=(tag,t,c)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(c)e.className=c;return e;};
 function btn(text,fn){const b=mk('button',text);b.type='button';b.addEventListener('click',fn);return b;}
@@ -32,7 +32,7 @@ function extract(root,page,url,blocked,includeQuotes){
 const list=[];
 for(const [index,post] of $('.reply',root).entries()){
 const estimatedPage=(page-1)*SECTION_PAGES+Math.floor(index/20)+1;
-if(estimatedPage<range.first||estimatedPage>range.last)continue;
+if(index>=SECTION_PAGES*20)break;
 if(post.matches('.wpe-block-hidden,.wpe-collapsed,[hidden]'))continue;
 const author=$$('.replyuser a[href],.replyuser-inner a[href]',post).find(a=>{try{return /^\/user\/\d+\/?$/.test(new URL(a.getAttribute('href'),url).pathname);}catch{return false;}});
 const body=$('.replytext',post);if(!author||!body||body.hidden)continue;
@@ -84,13 +84,13 @@ function archiveURL(value,base=here){
 function sectionNumber(u){return Number(u.pathname.match(/-(\d+)\/?$/)?.[1]||1);}
 // Archive sections observed to cover roughly 800 posts / 40 standard pages.
 // Estimated navigation only: do not claim exact page coverage.
-const SECTION_PAGES=40,RECENT_PAGES=100;
+const SECTION_PAGES=40;
 const sections=new Map(),nativeSections=new Map();
 let range=null;
 function recentRange(last){
  if(!Number.isSafeInteger(last)||last<1)return null;
- const first=Math.max(1,last-RECENT_PAGES+1);
- return {first,last,firstSection:Math.ceil(first/SECTION_PAGES),lastSection:Math.ceil(last/SECTION_PAGES)};
+ const lastSection=Math.ceil(last/SECTION_PAGES);
+ return {first:(lastSection-1)*SECTION_PAGES+1,last,firstSection:lastSection,lastSection};
 }
 function pageCount(){
  const text=$('.wpp-current')?.textContent.replace(/,/g,'')||'';
@@ -119,29 +119,14 @@ const requestKey='wpArchiveTestLastRequest';
 function previousRequest(){
  try{return Number(sessionStorage.getItem(requestKey)||0);}catch{throw Error('Session storage unavailable; request not made.');}
 }
-function waitForSlot(signal){
- return new Promise((resolve,reject)=>{
- let timer;
- function finish(error){clearTimeout(timer);signal.removeEventListener('abort',abort);error?reject(error):resolve();}
- function abort(){finish(new DOMException('Stopped','AbortError'));}
- function tick(){
-  if(signal.aborted)return abort();
-  let remaining;try{remaining=REQUEST_GAP-(Date.now()-previousRequest());}catch(e){return finish(e);}
-  if(remaining<=0)return finish();
-  status.textContent='Waiting '+Math.ceil(remaining/1000)+' seconds before next archive request… ('+requests+' of '+sections.size+' requested)';
-  timer=setTimeout(tick,Math.min(1000,remaining));
- }
- signal.addEventListener('abort',abort,{once:true});tick();
- });
-}
 async function fetchSection(archive,signal){
  const safeURL=archiveURL(archive.href),n=sectionNumber(archive);
  if(!safeURL||n<range.firstSection||n>range.lastSection||sections.get(n)!==safeURL.href||requests>=MAX_SECTIONS)throw Error('Archive URL rejected. No request made.');
- await waitForSlot(signal);
+ if(Date.now()-previousRequest()<REQUEST_GAP)throw Error('Limited test: wait at least 60 seconds between archive requests.');
  if(signal.aborted)throw new DOMException('Stopped','AbortError');
  try{sessionStorage.setItem(requestKey,String(Date.now()));}catch{throw Error('Session storage unavailable; request not made.');}
- requests++;
- status.textContent='Loading archive section '+requests+' of '+sections.size+'…';
+ attempted=true;requests++;
+ status.textContent='Loading latest archive section…';
  const requestController=new AbortController(),abort=()=>requestController.abort();
  signal.addEventListener('abort',abort,{once:true});
  const timeout=setTimeout(abort,12000);
@@ -149,7 +134,7 @@ async function fetchSection(archive,signal){
  const res=await fetch(safeURL.href,{credentials:'omit',redirect:'error',cache:'default',signal:requestController.signal,referrerPolicy:'no-referrer'});
  if(res.redirected||!archiveURL(res.url)||res.url!==safeURL.href)throw Error('Unexpected archive response URL. Stopped.');
  if(!res.ok)throw Error('Archive HTTP '+res.status);
- if(!/text\\/html/i.test(res.headers.get('content-type')||''))throw Error('Unexpected archive format');
+ if(!/text\/html/i.test(res.headers.get('content-type')||''))throw Error('Unexpected archive format');
  if(Number(res.headers.get('content-length')||0)>MAX_BYTES)throw Error('Archive too large for this limited test');
  let html='',sectionBytes=0;
  if(!res.body?.getReader)throw Error('This browser cannot enforce the archive download limit.');
@@ -158,7 +143,7 @@ async function fetchSection(archive,signal){
  if(signal.aborted||requestController.signal.aborted)throw new DOMException('Stopped','AbortError');
  const template=document.createElement('template');template.innerHTML=html;
  const root=template.content;
- const back=$$('a[href]',root).some(a=>{try{const u=new URL(a.getAttribute('href'),archive);return u.origin===here.origin&&u.pathname.replace(/\\/$/,'')==='/thread/'+thread&&!a.closest('.reply');}catch{return false;}});
+ const back=$$('a[href]',root).some(a=>{try{const u=new URL(a.getAttribute('href'),archive);return u.origin===here.origin&&u.pathname.replace(/\/$/,'')==='/thread/'+thread&&!a.closest('.reply');}catch{return false;}});
  if(!back||!$('.reply .replytext',root))throw Error('Unrecognised archive markup. No other pages requested.');
  const blocked=blockList();
  return {withQuotes:extract(root,n,archive,blocked,true),withoutQuotes:extract(root,n,archive,blocked,false)};
@@ -166,26 +151,20 @@ async function fetchSection(archive,signal){
 }
 async function getArchive(){
  if(cache)return cache;
- if(attempted)throw Error('Search already attempted this visit. No automatic retries.');
- if(!configureRange()||sections.size>MAX_SECTIONS)throw Error('Cannot determine recent archive range. No request made.');
- if([...sections.keys()].some(n=>!nativeSections.has(n))&&!confirm('Search the estimated last 100 pages of this public thread? Up to '+sections.size+' anonymous archive requests, spaced at least 60 seconds apart.'))throw Error('Cancelled.');
- attempted=true;
+ if(attempted)throw Error('One archive request per page load. No automatic retries.');
+ if(!configureRange()||sections.size!==MAX_SECTIONS)throw Error('Cannot determine latest archive section. No request made.');
+ const n=range.lastSection,archive=archiveURL(sections.get(n));
+ if(!archive)throw Error('Invalid archive URL. No request made.');
+ if(Date.now()-previousRequest()<REQUEST_GAP)throw Error('Limited test: wait at least 60 seconds between archive requests.');
+ if(!nativeSections.has(n)&&!confirm('Search the latest estimated archive section of this public thread? One anonymous archive request only.'))throw Error('Cancelled.');
  controller=new AbortController();
- const signal=controller.signal,started=performance.now(),withQuotes=new Map(),withoutQuotes=new Map();
- let completed=0,notice='';
+ const signal=controller.signal,started=performance.now();
  try{
-  for(const [n,url] of [...sections].sort((a,b)=>b[0]-a[0])){
-   const archive=archiveURL(url);
-   if(!archive)throw Error('Invalid archive URL. Stopped.');
-   const data=await fetchSection(archive,signal);
-   for(const p of data.withQuotes)withQuotes.set(p.key,p);
-   for(const p of data.withoutQuotes)withoutQuotes.set(p.key,p);
-   completed++;
-  }
- }catch(e){notice=e.name==='AbortError'?'Stopped or timed out':String(e.message||e);if(!completed)throw e;}
- finally{loadMs=Math.round(performance.now()-started);controller=null;}
- cache={withQuotes:[...withQuotes.values()],withoutQuotes:[...withoutQuotes.values()],completed,notice};
- return cache;
+  const data=await fetchSection(archive,signal);
+  if(!data.withQuotes.length)throw Error('No readable posts found in archive. No fallback requests.');
+  cache={...data,section:n};
+  return cache;
+ }finally{loadMs=Math.round(performance.now()-started);controller=null;}
 }
 async function run(){
  if(busy)return;
@@ -206,7 +185,7 @@ async function run(){
  const body=mk('p');highlighted(body,p.body,terms);row.append(link);if(p.date)row.append(mk('small',p.date));row.append(body);results.append(row);
  }
  shown=end;
- status.textContent=matches.length+' matches · '+posts.length+' searchable posts · '+(wasCached?'0 new requests (memory cache)':requests+' archive request(s) · '+(bytes/1024).toFixed(0)+' KB')+' · '+(data.notice?'Partial results: '+data.notice+' · ':'')+'Showing '+shown+' of '+matches.length+'.';
+ status.textContent=matches.length+' matches · '+posts.length+' searchable posts · '+(wasCached?'0 new requests (memory cache)':requests+' archive request(s) · '+(bytes/1024).toFixed(0)+' KB')+' · '+'Latest archive section only · '+'Showing '+shown+' of '+matches.length+'.';
  if(shown<matches.length){const more=btn('Show next '+Math.min(MAX_RESULTS,matches.length-shown)+' results (no requests)',()=>{more.remove();showMore();});results.append(more);}
  }
  showMore();
@@ -223,7 +202,7 @@ function open(){
  exact=mk('input');exact.type='checkbox';const exactLabel=mk('label');exactLabel.append(exact,' Exact phrase');
  search=btn('Search archive',run);search.className='wpa-primary';stop=btn('Stop',()=>controller?.abort());stop.disabled=true;
  const actions=mk('div',null,'wpa-archive-actions');actions.append(search,stop);
- const note=mk('p','Searches are limited to approximately the most recent 100 pages.','wpa-scope-note');
+ const note=mk('p','Searches cover the latest archive section (up to approximately 40 pages).','wpa-scope-note');
  status=mk('p','');status.setAttribute('role','status');
  results=mk('div',null,'wpa-archive-results');dialog.append(head,query,author,exactLabel,label,actions,note,status,results);
  document.body.append(dialog);dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
