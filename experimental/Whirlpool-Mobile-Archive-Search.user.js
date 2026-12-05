@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 2.0
+// @version 2.1
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -182,7 +182,11 @@ async function run(){
  const row=mk('article',null,'wpa-archive-result'),link=mk('a',p.author);link.href=p.link;
  link.title=p.link.includes('/archive/')?'Open archived post':'Open original post';
  link.addEventListener('click',()=>{if(dialog?.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
- const body=mk('p');highlighted(body,p.body,terms);row.append(link);if(p.date)row.append(mk('small',p.date));row.append(body);results.append(row);
+ const resultHead=mk('div',null,'wpa-result-head'),go=mk('a','Go to post','wpa-go-post');
+ go.href=p.link;go.title=link.title;go.setAttribute('aria-label','Go to post by '+p.author);
+ go.addEventListener('click',()=>{if(dialog?.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
+ resultHead.append(link,go);
+ const body=mk('p');highlighted(body,p.body,terms);row.append(resultHead);if(p.date)row.append(mk('small',p.date));row.append(body);results.append(row);
  }
  shown=end;
  status.textContent=matches.length+' matches · '+posts.length+' searchable posts · '+(wasCached?'0 new requests (memory cache)':requests+' archive request(s) · '+(bytes/1024).toFixed(0)+' KB')+' · '+'Latest archive section only · '+'Showing '+shown+' of '+matches.length+'.';
@@ -255,6 +259,10 @@ html body #wpa-archive-search .wpa-about-button{background:transparent!important
 #wpa-archive-search .wpa-archive-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 #wpa-archive-search .wpa-archive-result{border-top:1px solid #8885;padding:10px 0!important;overflow-wrap:anywhere}
 #wpa-archive-search .wpa-archive-result a{font-weight:700!important;color:inherit!important;text-decoration:underline!important}
+#wpa-archive-search .wpa-result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#wpa-archive-search .wpa-result-head>a:first-child{min-width:0;overflow-wrap:anywhere}
+html body #wpa-archive-search .wpa-archive-result a.wpa-go-post{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;white-space:nowrap!important;padding:6px 10px!important;min-height:32px;line-height:1.25!important;border:1px solid #9dc9ff66!important;border-radius:7px!important;background:#9dc9ff12!important;color:#9dc9ff!important;font:600 12px system-ui,sans-serif!important;text-decoration:none!important}
+html body #wpa-archive-search .wpa-archive-result a.wpa-go-post:active{background:#9dc9ff30!important}
 #wpa-archive-search small{display:block;opacity:.75;margin-top:2px}#wpa-archive-search p{margin:6px 0!important;color:inherit!important;font:inherit!important}
 html body #wpa-archive-search mark{background:#ffd85e!important;color:#171717!important}html body #wpa-archive-search .wpa-archive-result a{color:#9dc9ff!important}html body #wpa-archive-search small{color:#c1cad5!important;opacity:1!important}
 `;
