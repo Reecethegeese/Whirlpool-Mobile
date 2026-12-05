@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile — Archive Search Private Test
 // @namespace wp-plus-archive-search-test
-// @version 2.4
+// @version 2.5
 // @description Limited public archive-view experiment; no standard-page scraping
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -21,8 +21,9 @@ const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>Array.from(r.quer
 const mk=(tag,t,c)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(c)e.className=c;return e;};
 function btn(text,fn){const b=mk('button',text);b.type='button';b.addEventListener('click',fn);return b;}
 const normal=s=>String(s||'').replace(/\s+/g,' ').trim();
+const normalAuthor=s=>normal(String(s||'').replace(/[\u200B-\u200D\uFEFF⭐]/g,'')).toLowerCase();
 function queryTerms(q){return Array.from(String(q).toLowerCase().matchAll(/"([^"]+)"|([^\s"]+)/g),m=>normal(m[1]||m[2])).filter(Boolean);}
-function matchPost(p,terms,author){return (!author||p.author.toLowerCase().includes(author.toLowerCase()))&&terms.every(t=>p.body.toLowerCase().includes(t));}
+function matchPost(p,terms,author){return (!author||normalAuthor(p.author).includes(normalAuthor(author)))&&terms.every(t=>p.body.toLowerCase().includes(t));}
 function snippet(body,terms){const low=body.toLowerCase();const positions=terms.map(t=>low.indexOf(t)).filter(x=>x>=0);const start=Math.max(0,(positions.length?Math.min(...positions):0)-65);return {text:body.slice(start,start+260),before:start>0,after:body.length>start+260};}
 function highlighted(node,body,terms){const x=snippet(body,terms),low=x.text.toLowerCase();let i=0;if(x.before)node.append('…');while(i<x.text.length){let pos=-1,term='';for(const t of terms){const p=low.indexOf(t,i);if(p>=0&&(pos<0||p<pos||p===pos&&t.length>term.length)){pos=p;term=t;}}if(pos<0){node.append(x.text.slice(i));break;}node.append(x.text.slice(i,pos),mk('mark',x.text.slice(pos,pos+term.length)));i=pos+term.length;}if(x.after)node.append('…');}
 
@@ -34,7 +35,8 @@ for(const [index,post] of $$('.reply',root).entries()){
 const estimatedPage=(page-1)*SECTION_PAGES+Math.floor(index/20)+1;
 if(index>=SECTION_PAGES*20)break;
 if(post.matches('.wpe-block-hidden,.wpe-collapsed,[hidden]'))continue;
-const author=$$('.replyuser a[href],.replyuser-inner a[href]',post).find(a=>{try{return /^\/user\/\d+\/?$/.test(new URL(a.getAttribute('href'),url).pathname);}catch{return false;}});
+const authorLinks=$$('.replyuser a[href],.replyuser-inner a[href]',post).filter(a=>{try{return /^\/user\/\d+\/?$/.test(new URL(a.getAttribute('href'),url).pathname);}catch{return false;}});
+const author=authorLinks.find(a=>normalAuthor(a.textContent))||authorLinks[0];
 const body=$('.replytext',post);if(!author||!body||body.hidden)continue;
 const aid=new URL(author.getAttribute('href'),url).pathname.match(/\d+/)?.[0];
 const copy=body.cloneNode(true);
@@ -189,10 +191,18 @@ async function run(){
  const body=mk('p');highlighted(body,p.body,terms);row.append(resultHead);if(blocked.has(p.aid))row.append(mk('small','Blocked user'));if(p.date)row.append(mk('small',p.date));row.append(body);results.append(row);
  }
  shown=end;
- status.textContent=matches.length+' matches · '+posts.length+' searchable posts of '+data.archivePosts+' archive posts · '+(excluded?excluded+' blocked posts excluded · ':'')+(wasCached?'0 new requests (memory cache)':requests+' archive request(s) · '+(bytes/1024).toFixed(0)+' KB')+' · '+'Latest archive section only · '+'Showing '+shown+' of '+matches.length+'.';
+ status.textContent=matches.length+' matches · '+posts.length+' searchable posts of '+data.archivePosts+' archive posts · '+(excluded?excluded+' blocked posts excluded · ':'')+(wasCached?'0 new requests (memory cache)':requests+' archive request(s) · '+(bytes/1024).toFixed(0)+' KB')+' · '+'Archive section '+data.section+' · Estimated pages '+range.first+'–'+range.last+' · '+'Showing '+shown+' of '+matches.length+'.';
  if(shown<matches.length){const more=btn('Show next '+Math.min(MAX_RESULTS,matches.length-shown)+' results (no requests)',()=>{more.remove();showMore();});results.append(more);}
  }
  showMore();
+ if(!matches.length){
+  results.append(mk('p','No matching posts in this archive section. Older sections are not searched.'));
+  const names=[...new Set(posts.map(p=>p.author).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  if(names.length){
+   const details=mk('details'),summary=mk('summary','View '+names.length+' searchable usernames (cached)');
+   details.append(summary,mk('p',names.join(' · ')));results.append(details);
+  }
+ }
  }catch(e){status.textContent=(e.name==='AbortError'?'Stopped or timed out':String(e.message||e))+' · '+requests+' archive request(s).';}
  finally{busy=false;search.disabled=false;stop.disabled=true;}
 }
@@ -231,7 +241,7 @@ function open(){
  if(!dialog){
  dialog=mk('dialog');dialog.id='wpa-archive-search';
  const grip=mk('div',null,'wpa-swipe-grip');grip.setAttribute('aria-hidden','true');
- const close=btn('Close',()=>dialog.close()),head=mk('header');head.append(mk('h2','Search archive'),close);
+ const close=btn('Close',()=>dialog.close()),head=mk('header'),heading=mk('div');heading.append(mk('h2','Search archive'),mk('small','v2.5 · Private test'));head.append(heading,close);
  query=mk('input');query.type='search';query.placeholder='Keywords or "exact phrase"';query.maxLength=160;query.setAttribute('aria-label','Search keywords');
  author=mk('input');author.type='text';author.placeholder='Username (optional)';author.maxLength=80;author.setAttribute('aria-label','Username');
  quotes=mk('input');quotes.type='checkbox';const label=mk('label');label.append(quotes,' Include quoted text');
@@ -239,7 +249,7 @@ function open(){
  includeBlocked=mk('input');includeBlocked.type='checkbox';const blockedLabel=mk('label');blockedLabel.append(includeBlocked,' Include blocked users');
  search=btn('Search archive',run);search.className='wpa-primary';stop=btn('Stop',()=>controller?.abort());stop.disabled=true;
  const actions=mk('div',null,'wpa-archive-actions');actions.append(search,stop);
- const note=mk('p','Searches cover the latest archive section (up to approximately 40 pages).','wpa-scope-note');
+ const note=mk('p','Searches cover the latest archive section (up to approximately 40 pages).'+(range?' Estimated pages '+range.first+'–'+range.last+'.':''),'wpa-scope-note');
  const aboutPanel=mk('section',null,'wpa-about-panel');aboutPanel.id='wpa-archive-about';aboutPanel.hidden=true;
  const aboutButton=btn('About archive search limits',()=>{
   const expanded=aboutPanel.hidden;aboutPanel.hidden=!expanded;
