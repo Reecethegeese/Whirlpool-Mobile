@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Personal Build
 // @namespace wp-plus-personal
-// @version 1.0.6
+// @version 1.0.7
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal.user.js
 // @match https://forums.whirlpool.net.au/*
@@ -3675,7 +3675,7 @@ function importExtras(data){
 // ==========================================
 
 // SOFTWARE UPDATES — live GitHub releases only.
-const WP_UPDATE_VERSION='1.0.6';
+const WP_UPDATE_VERSION='1.0.7';
 const WP_UPDATE_INSTALL='https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal.user.js';
 const WP_UPDATE_RELEASE=WP_UPDATE_INSTALL;
 
@@ -3759,7 +3759,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Personal Build — v1.0.6'));
+    section.append(make('h3','Software updates'),make('small','Installed: Personal Build — v1.0.7'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -7094,6 +7094,8 @@ function restoreLayout(){
     if(l.barMarker.parentNode)l.barMarker.replaceWith(l.bar);
     for(const control of l.controls)control.classList.remove('wps-preview-control','wps-side-watch','wps-side-saved','wps-preview-pin','wps-preview-reply');
     l.bar.classList.remove('wps-middle');
+    const archiveEntry=$('#wpa-archive-entry',l.top);
+    if(archiveEntry){const first=$('.reply');if(first)first.before(archiveEntry);else l.row.after(archiveEntry);}
     l.top.remove();l.outer.remove();l.row.classList.remove('wps-preview-toolbar');
 }
 function arrange(){
@@ -7118,15 +7120,15 @@ function arrange(){
     const reply=candidates.find(e=>/^reply$/i.test(controlLabel(e)));
     const pin=candidates.find(e=>e.matches('button[data-wph-pin]'));
     if(!watch||!saved||!reply||!pin)return;
-    const controls=[watch,saved,pin,reply],nodes=controls.map(e=>directChild(e,row));
-    if(nodes.some(e=>!e)||new Set(nodes).size!==4)return;
+    const back=candidates.find(e=>e.matches('button.wpx-back')&&e.getAttribute('aria-label')==='Back');
+    const controls=[watch,saved,pin,reply,...(back?[back]:[])],nodes=controls.map(e=>directChild(e,row));
+    if(nodes.some(e=>!e)||new Set(nodes).size!==controls.length)return;
     for(let i=0;i<nodes.length;i++){
         const node=nodes[i],control=controls[i];
         if(control.form&&!node.contains(control.form))return;
         if($$('a[href],button,input,select,textarea',node).some(e=>e!==control&&e.getClientRects().length))return;
     }
-    // Preserve any additional native actions (e.g. a visible Back button) by
-    // falling back instead of hiding them.
+    // The known WP+ Back button has a compact slot. Unknown actions still trigger safe fallback.
     if(candidates.some(e=>!controls.includes(e)))return;
     const top=mk('div',null,'wps-preview-top');
     const outer=mk('div',null,'wps-nav-row'),left=mk('div',null,'wps-nav-side wps-nav-left'),right=mk('div',null,'wps-nav-side wps-nav-right');
@@ -7142,6 +7144,7 @@ function arrange(){
     // All four controls remain descendants of the original .wpx-actions,
     // so main WP+ continues to find its pin and saved controls.
     row.append(top,outer);top.append(topLeft,topRight);
+    if(back){topLeft.classList.add('wps-with-back');topLeft.append(nodes[4]);}
     topLeft.append(nodes[0]);topRight.append(nodes[3]);
     outer.append(left,bar,right);left.append(nodes[2]);right.append(nodes[1]);
     bar.classList.add('wps-middle');
@@ -7149,7 +7152,9 @@ function arrange(){
     const watchObserver=new MutationObserver(()=>syncWatch(watch));
     watchObserver.observe(watch,{attributes:true,attributeFilter:['aria-pressed','aria-label','title','value'],childList:true,characterData:true,subtree:true});
     layout={outer,left,right,bar,row,top,moves,barMarker,controls,watch,watchObserver};
-    if(!fits(outer,left,right,bar)||top.scrollWidth>top.clientWidth+2)restoreLayout();
+    if(!fits(outer,left,right,bar)||top.scrollWidth>top.clientWidth+2){restoreLayout();return;}
+    const archiveEntry=$('#wpa-archive-entry');
+    if(archiveEntry){top.insertBefore(archiveEntry,topRight);top.classList.add('wpa-with-archive');}
 }
 function fits(outer,left,right,bar){
     const o=outer.getBoundingClientRect(),b=bar.getBoundingClientRect();
@@ -7178,6 +7183,12 @@ html body .wpx-actions.wps-preview-toolbar{display:flex!important;flex-direction
 html body .wps-preview-top{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:center!important;gap:4px!important;width:100%!important;padding:0 5px!important;box-sizing:border-box!important}
 html body .wps-preview-top .wps-nav-side{width:100%!important;min-width:0!important}
 html body .wps-preview-top .wps-nav-side > *{width:min(100%,84px)!important;max-width:100%!important;box-sizing:border-box!important}
+html body .wps-preview-top .wps-with-back{gap:3px!important;justify-content:flex-start!important}
+html body .wps-preview-top .wps-with-back > *{min-width:0!important}
+html body .wps-preview-top .wps-with-back > :first-child{flex:0 0 25px!important;width:25px!important;min-width:25px!important}
+html body .wps-preview-top .wps-with-back .wpx-back{width:25px!important;min-width:25px!important;max-width:25px!important;padding:3px!important;font-size:12px!important}
+html body .wps-preview-top .wps-with-back > :last-child{flex:1 1 auto!important;width:auto!important;max-width:84px!important}
+html body .wps-preview-top .wps-with-back .wps-side-watch{width:100%!important;min-width:0!important;padding:4px 2px!important;font-size:11px!important}
 html body .wps-preview-top .wps-preview-control{width:100%!important;min-height:29px!important;padding:5px 4px!important}
 html body .wps-preview-toolbar .wps-nav-row{margin:0!important;padding:4px!important;gap:4px!important}
 html body .wps-preview-toolbar .wps-nav-row .wpp-pagination.wps-middle{gap:2px!important}
