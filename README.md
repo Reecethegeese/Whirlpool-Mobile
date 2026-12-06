@@ -1,6 +1,6 @@
 # Whirlpool+ Mobile
 
-**Public Beta 4.3 — v1.0.2-beta.4**
+**Public Beta 4.4 — v1.0.2-beta.5**
 
 An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver a cleaner, more modern and customisable browsing experience while preserving Whirlpool's core functionality.
 
@@ -27,6 +27,12 @@ A preview of the mobile interface. Tap a screenshot to view it full size. Appear
   <a href="9837.jpg"><img src="9837.jpg" alt="Whirlpool+ Mobile screenshot 3" width="46%"></a>
   <a href="9839.jpg"><img src="9839.jpg" alt="Whirlpool+ Mobile screenshot 4" width="46%"></a>
 </p>
+
+## Public Beta 4.4 — v1.0.2-beta.5
+
+- Adds four embedded illustrated penalty-box status badges with stable user-ID assignments. All artwork renders locally and generates no additional network requests. The status retains its original accessible label.
+- Existing avatar choices, settings and installation/update URLs are unchanged. Disable the separate Penalty Box and Illustrated Avatars experimental add-ons when using the integrated build.
+- Standalone penalty-box layout tested in Soul Browser; integrated build still requires browser testing.
 
 ## Public Beta 4.3 — v1.0.2-beta.4
 
