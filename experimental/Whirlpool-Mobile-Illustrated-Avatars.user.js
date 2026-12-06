@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Illustrated Avatars (Dev Preview)
 // @namespace Whirlpool-Mobile
-// @version 1.1.0
+// @version 1.1.1
 // @description Personal avatar preview; requires WP+ Mobile. No external network requests.
 // @match https://forums.whirlpool.net.au/*
 // @grant none
@@ -49,7 +49,7 @@ const head=el('div','wpad-head');head.append(el('strong','',id?'Avatar — '+nam
 const status=el('div','wpad-note',Object.keys(artwork).length+' avatars available. Images are included in this script. Avatars are assigned automatically and customised locally; choices are visible only in this browser.');panel.append(status);
 const settings=el('div','wpad-settings');const lab=el('label');const check=el('input');check.type='checkbox';check.checked=!!prefs.enabled;check.onchange=()=>{prefs.enabled=check.checked;button.style.display=prefs.enabled?'none':'block';save('prefs',prefs);schedule()};lab.append(check,document.createTextNode(' Illustrated avatars'));const size=el('select');for(const n of [40,36,32]){const o=el('option','',n+' px');o.value=n;size.append(o)}size.value=prefs.size;size.onchange=()=>{prefs.size=+size.value;save('prefs',prefs);schedule()};settings.append(lab,size);panel.append(settings);
 const actions=el('div','wpad-actions');if(id){const reset=el('button','','Reset avatar');reset.onclick=()=>{delete prefs.overrides[id];save('prefs',prefs);schedule();open(id,name)};actions.append(reset)}panel.append(actions);
-if(id){const select=el('select');for(const g of ['All avatars',...Object.keys(groups).filter(k=>groups[k].some(a=>artwork[a[0]]))]){const opt=el('option','',g);select.append(opt)}const current=selected(id);select.value=Object.keys(groups).find(k=>groups[k].some(a=>a[0]===current))||'All avatars';panel.append(select);const grid=el('div','wpad-grid');panel.append(grid);function render(){grid.replaceChildren();for(const a of (groups[select.value]||all).filter(a=>artwork[a[0]])){const b=el('button','wpad-choice');b.type='button';b.setAttribute('aria-pressed',String(selected(id)===a[0]));b.append(art(a[0]),el('small','',a[1]));b.onclick=()=>{prefs.overrides[id]=a[0];save('prefs',prefs);schedule();close()};grid.append(b)}}select.onchange=render;render()}
+if(id){const select=el('select');for(const g of ['All avatars',...Object.keys(groups).filter(k=>groups[k].some(a=>artwork[a[0]]))]){const opt=el('option','',g);select.append(opt)}const current=selected(id);select.value='All avatars';panel.append(select);const grid=el('div','wpad-grid');panel.append(grid);function render(){grid.replaceChildren();for(const a of (groups[select.value]||all).filter(a=>artwork[a[0]])){const b=el('button','wpad-choice');b.type='button';b.setAttribute('aria-pressed',String(selected(id)===a[0]));b.append(art(a[0]),el('small','',a[1]));b.onclick=()=>{prefs.overrides[id]=a[0];save('prefs',prefs);schedule();close()};grid.append(b)}}select.onchange=render;render()}
 document.body.append(overlay);x.focus()}
 const button=el('button','wpad-config','Avatars');button.type='button';button.onclick=()=>open(null,'');document.body.append(button);button.style.display=prefs.enabled?'none':'block';document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay)close()});
 new MutationObserver(rs=>{if(rs.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches('.reply,.replyuser,.wpcu-row,.wpm-avatar')||n.querySelector('.reply,.replyuser,.wpm-avatar')))))schedule()}).observe(document.body,{childList:true,subtree:true});schedule();
