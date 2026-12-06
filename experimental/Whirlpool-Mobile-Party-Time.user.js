@@ -1,13 +1,9 @@
 // ==UserScript==
-// @name         Whirlpool+ Experimental - Party Time
-// @namespace    wp-plus-preview
-// @version      1.0.0
-// @description  Celebrate new replies on Recent Activity with confetti, balloons and party hats.
-// @match        https://forums.whirlpool.net.au/user/*
-// @grant        none
-// @run-at       document-end
-// @downloadURL  https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Party-Time.user.js
-// @updateURL    https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Party-Time.user.js
+// @name Whirlpool+ Experimental - Party Time
+// @version 1.0.1
+// @match https://forums.whirlpool.net.au/*
+// @grant none
+// @run-at document-end
 // ==/UserScript==
 (function(){
     'use strict';
