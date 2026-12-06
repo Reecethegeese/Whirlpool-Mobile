@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Penalty Box (Experimental)
 // @namespace Whirlpool-Mobile
-// @version 1.0.0
+// @version 1.0.1
 // @description Local illustrated penalty status; no external requests.
 // @match https://forums.whirlpool.net.au/thread/*
 // @grant none
@@ -28,13 +28,27 @@ function userID(header){
  const links=(post?.querySelector('.replyuser')||header).querySelectorAll('a[href]');
  for(const a of links){if(a.hostname!==location.hostname)continue;const m=a.pathname.match(/^\/user\/(\d+)\/?$/);if(m)return m[1]}
 }
+// Render the label and existing artwork together, so the stamp stays aligned.
+function stamp(ctx,text,x,y,angle,w){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);
+ ctx.fillStyle='#fff4e1';ctx.strokeStyle='#a73d30';ctx.lineWidth=0.9;
+ ctx.beginPath();ctx.rect(-w/2,-5.2,w,10.4);ctx.fill();ctx.stroke();
+ ctx.font='900 8px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle='#a12e24';ctx.fillText(text,0,0.2,w-2);
+ ctx.restore();
+}
 async function decorate(node,id){
  if(pending.has(node))return;
  pending.add(node);
  const b=await bitmap(index(id));
  if(!b||!node.isConnected||node.textContent.replace(/\s+/g,' ').trim().toLowerCase()!==label.toLowerCase())return;
- const c=document.createElement('canvas');c.width=c.height=48;c.className='wpm-penalty-icon';c.title=label;c.setAttribute('role','img');c.setAttribute('aria-label',label);c.textContent=label;
- try{c.getContext('2d').drawImage(b,0,0,48,48)}catch{return}
+ const c=document.createElement('canvas');c.width=132;c.height=126;c.className='wpm-penalty-icon';c.title=label;c.setAttribute('role','img');c.setAttribute('aria-label',label);c.textContent=label;
+ try{
+ const ctx=c.getContext('2d');ctx.scale(3,3);
+ ctx.save();ctx.beginPath();ctx.arc(22,21,15,0,Math.PI*2);ctx.clip();ctx.drawImage(b,7,6,30,30);ctx.restore();
+ stamp(ctx,'PENALTY',22,7,12,39);
+ stamp(ctx,'BOX',26,35,-15,25);
+ }catch{return}
  node.replaceWith(c);
 }
 function scan(){
@@ -46,7 +60,7 @@ function scan(){
  }
 }
 const style=document.createElement('style');
-style.textContent='.wpm-penalty-icon{display:inline-block!important;width:28px!important;height:28px!important;min-width:28px!important;max-width:28px!important;vertical-align:middle!important;object-fit:contain!important;border-radius:50%!important;flex:none!important;margin:0!important;padding:0!important}';
+style.textContent='.wpm-penalty-icon{display:inline-block!important;width:44px!important;height:42px!important;min-width:44px!important;max-width:44px!important;vertical-align:middle!important;object-fit:contain!important;border-radius:0!important;flex:none!important;margin:0!important;padding:0!important}';
 (document.head||document.documentElement).append(style);
 let queued=false;
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;scan()})}
