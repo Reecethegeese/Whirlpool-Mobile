@@ -1,6 +1,6 @@
 # Whirlpool+ Mobile
 
-**Public Beta 4.2 — v1.0.2-beta.3**
+**Public Beta 4.3 — v1.0.2-beta.4**
 
 An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver a cleaner, more modern and customisable browsing experience while preserving Whirlpool's core functionality.
 
@@ -27,6 +27,16 @@ A preview of the mobile interface. Tap a screenshot to view it full size. Appear
   <a href="9837.jpg"><img src="9837.jpg" alt="Whirlpool+ Mobile screenshot 3" width="46%"></a>
   <a href="9839.jpg"><img src="9839.jpg" alt="Whirlpool+ Mobile screenshot 4" width="46%"></a>
 </p>
+
+## Public Beta 4.3 — v1.0.2-beta.4
+
+- Adds 201 embedded illustrated avatars, including 184 equally weighted automatic choices based on forum user ID.
+- Circular 40px avatars by default; tap an avatar to choose another image or reset its assignment. Personal selections are local, not shared with other users.
+- Avatar picker opens with All avatars selected, with optional category filtering and no visible image names.
+- WP+ → Appearance → Illustrated avatar settings allows changing size or returning to initials. Existing preferences are retained and avatar preferences are included in settings backups.
+- No extra network requests for avatar artwork, no external hosting or registration. The installation is larger because artwork is included.
+- Disable the separate Illustrated Avatars Dev preview if previously installed; its saved choices carry over. The existing public installation URL and update notification method are unchanged.
+- Integrated build requires browser compatibility testing; standalone avatar preview tested in Soul Browser.
 
 ## Public Beta 4.2 — v1.0.2-beta.3
 
