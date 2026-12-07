@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Moderator Aura Stack Preview
-// @version 1.0.0
+// @version 1.0.1
 // @description Stack Aura above Moderator on moderator posts without cutting off usernames.
 // @match https://forums.whirlpool.net.au/*
 // @grant none
@@ -15,6 +15,31 @@
   window.__wpModeratorAuraStack=true;
   const style=document.createElement('style');
   style.textContent=`
+    html body .reply .replyuser-inner:has(.wpcu-row > .wpa-controls),
+    html body .reply .replyuser-inner:has(.wpcu-row > .wpm-mod-stack) {
+      width:100%!important;
+      max-width:100%!important;
+      box-sizing:border-box!important;
+    }
+    html body .reply .wpcu-row:has(> .wpa-controls),
+    html body .reply .wpcu-row.wpm-mod-stack-row {
+      display:flex!important;
+      width:100%!important;
+      max-width:100%!important;
+      box-sizing:border-box!important;
+      flex-wrap:wrap!important;
+      align-items:center!important;
+      min-width:0!important;
+    }
+    html body .reply .wpcu-row > .wpa-controls,
+    html body .reply .wpcu-row > .wpm-mod-stack {
+      margin-left:auto!important;
+      margin-right:0!important;
+      padding-right:0!important;
+      order:1000!important;
+      flex:0 0 auto!important;
+    }
+
     html body .reply .wpcu-row.wpm-mod-stack-row {
       flex-wrap:wrap!important;
       align-items:center!important;
