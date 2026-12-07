@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Whirlpool+ Experimental - Party Time
-// @version 2.0.0
-// @description Personal inbox HERO celebration for newly detected unread Whims; no network requests.
+// @version 2.0.1
+// @description Personal inbox HERO celebration for newly detected unread Whims; tap banner to open Whims; no background requests.
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Party-Time.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Party-Time.user.js
 // @match https://forums.whirlpool.net.au/*
@@ -23,14 +23,22 @@
         if(overlay)overlay.remove();
         const root=document.createElement('div');
         overlay=root;root.id='wp-party-overlay';
-        root.setAttribute('aria-hidden','true');
+        // The banner is interactive; decorative children are hidden individually.
         root.style.cssText='position:fixed!important;inset:0!important;overflow:hidden!important;pointer-events:none!important;z-index:2147483646!important;contain:strict!important;';
         const glow=document.createElement('div');
         glow.style.cssText='position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 20%,rgba(255,189,46,.36) 100%);box-shadow:inset 0 0 70px rgba(255,90,160,.3);';
+        glow.setAttribute('aria-hidden','true');
         root.append(glow);
-        const banner=document.createElement('div');
+        const banner=document.createElement('a');
+        const menu=document.getElementById('menu_whim');
+        const link=menu?.matches('a[href]')?menu:menu?.querySelector('a[href]');
+        let destination=new URL('/forum/1',location.origin);
+        if(link){try{const u=new URL(link.href,location.href);if(u.origin===location.origin&&/^\/forum\/1\/?$/.test(u.pathname))destination=u;}catch{}}
+        banner.href=destination.href;
+        banner.setAttribute('aria-label',message+' — open private messages');
+        banner.title='Open private messages';
         banner.textContent=message;
-        banner.style.cssText='position:absolute;top:18%;left:50%;transform:translateX(-50%);max-width:88%;width:max-content;box-sizing:border-box;padding:14px 20px;border:2px solid #ffd45e;border-radius:20px;background:#25203a;color:#fff;font:800 20px/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 8px 30px #0005;';
+        banner.style.cssText='position:absolute;top:18%;left:50%;transform:translateX(-50%);max-width:88%;width:max-content;box-sizing:border-box;padding:14px 20px;border:2px solid #ffd45e;border-radius:20px;background:#25203a;color:#fff;font:800 20px/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 8px 30px #0005;pointer-events:auto!important;cursor:pointer;text-decoration:none!important;z-index:2;touch-action:manipulation;';
         root.append(banner);
         document.body.append(root);
         if(!reduced()&&typeof root.animate==='function'){
@@ -39,6 +47,7 @@
             for(let i=0;i<100;i++){
                 const p=document.createElement('span');
                 p.style.cssText='position:absolute;top:-25px;left:'+rand(0,100)+'%;width:'+rand(5,11)+'px;height:'+rand(8,17)+'px;background:'+colors[i%colors.length]+';border-radius:'+(i%4===0?'50%':'2px')+';';
+                p.setAttribute('aria-hidden','true');
                 root.append(p);
                 p.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:'translate('+rand(-150,150)+'px,110vh) rotate('+rand(-950,950)+'deg)',opacity:.8,offset:.88},{opacity:0,transform:'translate('+rand(-150,150)+'px,120vh) rotate(900deg)'}],{duration:rand(2300,3900),delay:rand(0,300),fill:'both',easing:'linear'});
             }
@@ -46,6 +55,7 @@
                 const p=document.createElement('span');
                 p.textContent=i%3===0?'🥳':i%3===1?'🎈':'🎉';
                 p.style.cssText='position:absolute;bottom:-80px;left:'+rand(0,93)+'%;font-size:'+rand(28,54)+'px;line-height:1;filter:drop-shadow(0 3px 4px #0003);';
+                p.setAttribute('aria-hidden','true');
                 root.append(p);
                 p.animate([{transform:'translate(0,0) rotate(-12deg)',opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.8},{transform:'translate('+rand(-60,60)+'px,-125vh) rotate(14deg)',opacity:0}],{duration:rand(2900,3900),delay:rand(0,300),fill:'both',easing:'ease-out'});
             }
