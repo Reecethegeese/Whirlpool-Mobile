@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Avatar 48px Test
-// @version 1.0.0
+// @version 1.0.1
 // @match https://forums.whirlpool.net.au/*
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Avatar-48px.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Avatar-48px.user.js
@@ -9,7 +9,7 @@
 // ==/UserScript==
 (function () {
   'use strict';
-  const css = 'html body .reply .wpm-avatar.wpad-active { --wpad-size: 48px !important; }';
+  const css = 'html body .reply .wpm-avatar.wpad-active { --wpad-size: 52px !important; }';
   function install() {
     if (document.getElementById('wp-avatar-48px-test')) return;
     const parent = document.head || document.documentElement;
