@@ -1,6 +1,6 @@
 # Whirlpool+ Mobile
 
-**Public Beta 4.4 — v1.0.2-beta.5**
+**Public Beta 4.5 — v1.0.2-beta.6**
 
 An unofficial mobile enhancement suite for Whirlpool Forums, designed to deliver a cleaner, more modern and customisable browsing experience while preserving Whirlpool's core functionality.
 
@@ -27,6 +27,15 @@ A preview of the mobile interface. Tap a screenshot to view it full size. Appear
   <a href="9837.jpg"><img src="9837.jpg" alt="Whirlpool+ Mobile screenshot 3" width="46%"></a>
   <a href="9839.jpg"><img src="9839.jpg" alt="Whirlpool+ Mobile screenshot 4" width="46%"></a>
 </p>
+
+## Public Beta 4.5 — v1.0.2-beta.6
+
+- Improved post headers: right-aligned Aura controls and moderator labels, independently wrapping Quoted You badges, and more compact spacing.
+- Integrated Thread Views 1.1 on regular forum listings, using existing page data without additional requests.
+- Added 48 px and 52 px illustrated-avatar sizes. New users default to 52 px; existing avatar size choices are retained.
+- Disable Whirlpool CSP is on by default, including legacy defaults and backups without a saved CSP preference. Existing explicit CSP choices are retained. Disabling CSP reduces website security; the option remains available under Media settings.
+- Existing preferences, public installation URL and update checker are retained. No extra archive-search requests or Inbox HERO feature are introduced.
+- Personal build tested in Soul Browser; public integration requires browser testing.
 
 ## Public Beta 4.4 — v1.0.2-beta.5
 
