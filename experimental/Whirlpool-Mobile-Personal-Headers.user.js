@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Personal Headers
-// @version 1.0.2-beta.7
+// @version 1.0.2-beta.8
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js
 // @match https://forums.whirlpool.net.au/*
@@ -521,7 +521,7 @@ function getSettings(){
     const saved=read(KEY,null);
     const isNew=localStorage.getItem('beta4NewSetup')==='1';
     // Existing identities without a saved preference record get their legacy baseline.
-    const legacy={size:17,disableCSP:false,uncensoredMode:'smart'};
+    const legacy={size:17,disableCSP:true,uncensoredMode:'smart'};
     return cleanSettings({...(!isNew?legacy:{}),...(saved||{})});
 }
 
@@ -572,6 +572,18 @@ function updateCSP(enabled){
         document.cookie='disablecsp=; Max-Age=0; Secure; Path=/;';
     }
 }
+
+// Personal Beta 8: apply the requested CSP default once, without resetting other preferences.
+try{
+    const personalCSPMigration='wpPersonalHeadersCSPDefault_beta8';
+    if(localStorage.getItem(personalCSPMigration)!=='done'){
+        s.disableCSP=true;
+        if(write(KEY,s)){
+            localStorage.setItem(CSP,'true');
+            localStorage.setItem(personalCSPMigration,'done');
+        }
+    }
+}catch{}
 
 if(s.disableCSP){updateCSP(true);try{localStorage.setItem(CSP,'true');}catch{}}
 
@@ -3680,7 +3692,7 @@ function importExtras(data){
 // ==========================================
 
 // SOFTWARE UPDATES — live GitHub releases only.
-const WP_UPDATE_VERSION='1.0.2-beta.7';
+const WP_UPDATE_VERSION='1.0.2-beta.8';
 const WP_UPDATE_INSTALL='https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js';
 const WP_UPDATE_RELEASE='https://github.com/Reecethegeese/Whirlpool-Mobile/blob/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js';
 const WP_UPDATE_API='https://api.github.com/repos/Reecethegeese/Whirlpool-Mobile/releases?per_page=20';
@@ -3763,7 +3775,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Personal Headers — v1.0.2-beta.7'));
+    section.append(make('h3','Software updates'),make('small','Installed: Personal Headers — v1.0.2-beta.8'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -4242,7 +4254,7 @@ function menu(){
             return;
         }
 
-        const restored=cleanSettings({...{size:17,disableCSP:false,uncensoredMode:'smart'},...data.settings});
+        const restored=cleanSettings({...{size:17,disableCSP:true,uncensoredMode:'smart'},...data.settings});
 
         if(data.version===2){
             restored.radius=22;
