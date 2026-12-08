@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Personal Headers
-// @version 1.0.2-beta.11
+// @version 1.0.2-beta.12
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js
 // @match https://forums.whirlpool.net.au/*
@@ -2516,17 +2516,11 @@ flex:1 0 100%;
 flex:0 0 auto;
 margin:0;
 }
-#wpe-panel .wpe-primary-action{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px;align-items:stretch}
-#wpe-panel .wpe-primary-action>button{width:100%!important;box-sizing:border-box;text-align:center;min-height:44px;margin:0!important}
-#wpe-panel .wpe-primary-action>button:first-child{background:#2563eb!important;color:white!important;border-color:#1d4ed8!important}
-#wpe-panel .wpr-content h4{font:650 14px/1.4 system-ui,sans-serif;margin:14px 0 5px;padding-top:9px;border-top:1px solid #80808040;color:inherit}
-#wpe-panel .wpr-content h4:first-of-type{margin-top:3px;padding-top:0;border-top:0}
-#wpe-panel #wpu-category #wpu-settings{padding:0 0 4px;border-bottom:0}
-#wpe-panel #wpu-category #wpu-settings>h3{display:none!important}
-#wpe-panel .wpu-summary-new::after{content:'';display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:#ef4444}
-#wpe-panel .wpr-content #wpf-settings .wpr-category{margin:9px 0 0}
-#wpe-panel .wpr-category{margin:6px 0}
-#wpe-panel .wpr-category>summary{padding:10px 0;min-height:24px}
+#wpe-panel .wpe-primary-action>button{
+width:100%!important;
+box-sizing:border-box;
+text-align:center;
+}
 `;
 
 // ==========================================
@@ -2839,9 +2833,10 @@ const categoryNames={
     'Recent Activity':'Recent Activity',
     'Posting and interactions':'Posting and interactions',
     'Uncensored Whirlpool':'Profanity display',
-    'Users and filtering':'Users and filtering',
-    'My profile and highlights':'My profile and highlights',
-    'Advanced settings':'Advanced settings',
+    'Blocked user settings':'Blocked users',
+    'Favourite posts':'Favourite users',
+    'My own posts':'My posts',
+    'My quoted posts':'Quoted You',
     'Media settings':'Media',
     'Appearance':'Appearance',
     'Backup & Restore':'Backup and restore'
@@ -2849,7 +2844,6 @@ const categoryNames={
 
 function wrapSection(box,heading,nodes,label){
     const d=make('details',null,'wpr-category');
-    if(heading.id==='wpu-settings')d.id='wpu-category';
     const content=make('div',null,'wpr-content');
 
     d.append(make('summary',label),content);
@@ -2866,13 +2860,13 @@ function categorise(box){
     }
 
     for(const h of [...box.children]){
-        if(h.matches('#wpm-settings,#wph-settings,#wpu-settings')){
-            wrapSection(box,h,[h],({'wpm-settings':'Modern interface','wph-settings':'Personal dashboard','wpu-settings':'Software updates'})[h.id]);
+        if(h.matches('#wpm-settings,#wph-settings')){
+            wrapSection(box,h,[h],({'wpm-settings':'Modern interface','wph-settings':'Personal dashboard'})[h.id]);
         }else if(h.matches('h3')&&categoryNames[h.textContent.trim()]){
             const nodes=[h];
             let n=h.nextElementSibling;
 
-            while(n&&!n.matches('h2,h3,.wpr-category,#wpm-settings,#wph-settings,#wpu-settings,.wpe-footer,.wpe-primary-action')){
+            while(n&&!n.matches('h2,h3,.wpr-category,#wpm-settings,#wph-settings,.wpe-footer')){
                 if(n.classList.contains('wpe-actions')&&h.textContent.trim()!=='Backup & Restore')break;
                 if(n.matches('button')&&/close settings/i.test(n.textContent))break;
 
@@ -3698,7 +3692,7 @@ function importExtras(data){
 // ==========================================
 
 // SOFTWARE UPDATES — live GitHub releases only.
-const WP_UPDATE_VERSION='1.0.2-beta.11';
+const WP_UPDATE_VERSION='1.0.2-beta.12';
 const WP_UPDATE_INSTALL='https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js';
 const WP_UPDATE_RELEASE='https://github.com/Reecethegeese/Whirlpool-Mobile/blob/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js';
 const WP_UPDATE_API='https://api.github.com/repos/Reecethegeese/Whirlpool-Mobile/releases?per_page=20';
@@ -3721,9 +3715,7 @@ function wpUpdateNewer(v,base=WP_UPDATE_VERSION){
 }
 function wpUpdateDot(){
     const available=wpUpdateNewer(wpUpdateCache.version);
-    const summary=$('#wpu-category > summary');
-    if(summary){summary.classList.toggle('wpu-summary-new',available);summary.setAttribute('aria-label',available?'Software updates — update available':'Software updates');}
-    for(const b of $('.wpu-launch')){
+    for(const b of $$('.wpu-launch')){
         b.classList.toggle('wpu-new',available);
         b.setAttribute('aria-label',available?'mWP settings — update available':'mWP settings');
     }
@@ -3783,7 +3775,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: mWP — v1.0.2-beta.11'));
+    section.append(make('h3','Software updates'),make('small','Installed: mWP — v1.0.2-beta.12'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -3945,7 +3937,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','mWP settings'));
+    box.append(make('h2','mWP'),wpUpdateSettings());
 
     const fields={};
 
@@ -4056,10 +4048,25 @@ function menu(){
     box.append(modernButton('save','Open saved posts',showSaved));
     note('Draft saving and scroll-position fixes are always enabled. Layout changes apply after Save and reload.');
 
+    // Uncensored Whirlpool
+
+    heading('Uncensored Whirlpool');
+
+    field('uncensoredMode','Profanity display','select',[
+        ['off','Off — Original Whirlpool'],
+        ['smart','Smart — Context-sensitive'],
+        ['full','Full — All recognised substitutions']
+    ]);
+
+    note('Changes are local to your device. Smart mode guesses intended words. Full mode can also change genuine uses of flap and legend. Copying and quoting modified text may include replacements.');
+
+    const status=make('small');
+    status.id='wpe-uncensored-status';
+    box.append(status);
+
     // Blocking
 
-    heading('Users and filtering');
-    box.append(make('h4','Blocked users'));
+    heading('Blocked user settings');
 
     toggle('block');
 
@@ -4080,7 +4087,7 @@ function menu(){
 
     // Favourites
 
-    box.append(make('h4','Favourite users'));
+    heading('Favourite posts');
 
     toggle('favourites');
     toggle('goldBorder');
@@ -4093,8 +4100,7 @@ function menu(){
 
     // Own posts
 
-    heading('My profile and highlights');
-    box.append(make('h4','My posts'));
+    heading('My own posts');
 
     note(identity.name+' — User #'+identity.id);
     box.append(button('Change profile details',()=>showSetup(true)));
@@ -4107,7 +4113,7 @@ function menu(){
 
     // Quoted You
 
-    box.append(make('h4','Quoted You'));
+    heading('My quoted posts');
 
     toggle('ownQuotes');
     toggle('quoteBadge');
@@ -4119,29 +4125,9 @@ function menu(){
 
     heading('Media settings');
 
-    ['youtube','images','imgur','autoImages'].forEach(toggle);
-    note('External previews may contact media providers.');
+    ['youtube','images','imgur','autoImages','disableCSP'].forEach(toggle);
 
-    heading('Advanced settings');
-    box.append(make('h4','Site security'));
-    toggle('disableCSP');
-    note('Disabling Whirlpool CSP allows external media and update checks, but reduces website security. Turn it off to retain Whirlpool CSP.');
-
-    // Uncensored Whirlpool
-
-    box.append(make('h4','Profanity display'));
-
-    field('uncensoredMode','Profanity display','select',[
-        ['off','Off — Original Whirlpool'],
-        ['smart','Smart — Context-sensitive'],
-        ['full','Full — All recognised substitutions']
-    ]);
-
-    note('Changes are local to your device. Smart mode guesses intended words. Full mode can also change genuine uses of flap and legend. Copying and quoting modified text may include replacements.');
-
-    const status=make('small');
-    status.id='wpe-uncensored-status';
-    box.append(status);
+    note('Allows external media to load.');
 
 
     function readFields(){
@@ -4173,15 +4159,18 @@ function menu(){
     const actions=make('div',null,'wpe-actions wpe-primary-action');
 
     actions.append(
-        button('Save and reload',()=>{
+        button('Save and reload current settings',()=>{
             const next=readFields();
             if(next&&saveSettings(next,theme))location.reload();
         })
     );
 
+    box.append(actions);
+
     // Universal backup
 
     heading('Backup & Restore');
+    const backupHeading=box.lastElementChild;
 
     note('Back up mWP preferences, pinned discussions, saved post links and reading positions. Older backups remain compatible. Private draft text stays local and is not exported.');
 
@@ -4361,9 +4350,7 @@ function menu(){
 
     const closeSettings=button('Close settings',()=>{panel.hidden=true;});
     closeSettings.classList.add('wpe-footer-close');
-    box.append(wpUpdateSettings());
-    actions.append(closeSettings);
-    box.append(actions);
+    box.append(closeSettings);
 
     panel.append(box);
 
@@ -4390,7 +4377,12 @@ function menu(){
     wpUpdateDot();
 
     categorise(box);
-    wpUpdateDot();
+    const backupSection=backupHeading.closest('details');
+    if(backupSection){
+        const footer=make('div',null,'wpe-footer');
+        box.insertBefore(footer,backupSection);
+        footer.append(closeSettings,backupSection);
+    }
     startIntegratedSwipe();
 }
 
@@ -6880,10 +6872,8 @@ function ensureSettings(){
   row.append(input,span);content.append(row);
  }
  content.append(note);details.append(summary,content);section.append(details);
- const posting=[...box.children].find(e=>e.matches('.wpr-category')&&e.querySelector('summary')?.textContent.trim()==='Posting and interactions');
- const contentHost=posting?.querySelector('.wpr-content');
- if(contentHost){contentHost.append(section);return;}
- const anchor=[...box.children].find(e=>e.matches('h3')&&e.textContent.trim()==='Users and filtering')||box.querySelector(':scope > .wpe-primary-action');
+ const general=[...box.children].find(e=>e.matches('.wpr-category')&&e.querySelector('summary')?.textContent.trim()==='Recent Activity');
+ const anchor=general||[...box.children].find(e=>e.matches('h3')&&e.textContent.trim()==='Recent Activity')||box.querySelector(':scope > .wpr-category,:scope > #wpm-settings,:scope > .wpe-footer');
  if(anchor)box.insertBefore(section,anchor);else box.append(section);
 }
 const label=e=>(e.textContent||'').trim().replace(/\s+/g,' ').toLowerCase();
