@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name Whirlpool+ Mobile - Personal Headers
-// @version 1.0.2-beta.8
+// @version 1.0.2-beta.9
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js
 // @match https://forums.whirlpool.net.au/*
@@ -8,7 +8,7 @@
 // @run-at document-start
 // ==/UserScript==
 // Personal Headers preview based on Public Beta 4.4 — includes four tested header add-ons and Thread Views 1.1.
-// Enable only one WP+ userscript at a time.
+// Enable only one mWP userscript at a time.
 // Existing storage keys are retained, including separate post footer preferences.
 // Setup and profile status updates ported from Fresh User Preview 1.5; original settings retained.
 // Source manifest (verified base versions and Git blob SHAs):
@@ -27,7 +27,7 @@
 if(location.hostname!=='forums.whirlpool.net.au')return;
 if(window.__wpConsolidatedPreview)return;
 if(!(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer: coarse)').matches)))return;
-if(window.__wpUnified||window.__wp44Starting){console.warn('WP+ Consolidated: disable the older main suite and reload.');return;}
+if(window.__wpUnified||window.__wp44Starting){console.warn('mWP Consolidated: disable the older main suite and reload.');return;}
 window.__wpConsolidatedPreview=true;
 const wpBeta4Layout=(()=>{try{return JSON.parse(window.localStorage.getItem('wpmPublic_v1:wpModernInterface_v1')||'null')||{};}catch{return {};}})();
 const wpLayoutEnabled=key=>wpBeta4Layout[key]!==false;
@@ -70,7 +70,7 @@ try {
         const panel=document.getElementById('wpe-panel');if(panel)panel.hidden=true;
         const draft=(()=>{try{return JSON.parse(sessionStorage.getItem(draftKey)||'null')||{};}catch{return {};}})();
         const d=document.createElement('div');d.id='wpm-public-setup';
-        d.setAttribute('role','region');d.setAttribute('aria-label','Whirlpool+ Mobile setup');
+        d.setAttribute('role','region');d.setAttribute('aria-label','mWP setup');
         const style=document.createElement('style');
         style.textContent=`
         #wpm-public-setup{position:fixed!important;top:var(--wpu-setup-top,12vh)!important;bottom:auto!important;right:8px!important;left:8px!important;z-index:2147483647!important;display:flex!important;justify-content:center!important;pointer-events:none!important}
@@ -94,7 +94,7 @@ try {
         const form=document.createElement('div');form.className='wpu-setup-card';
         const add=(tag,text,parent=form)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent.append(e);return e;};
         const head=add('div');head.className='wpu-setup-head';
-        add('h2',edit?'Edit WP+ profile':'Welcome to Whirlpool+',head);
+        add('h2',edit?'Edit mWP profile':'Welcome to mWP',head);
         const minimise=add('button','Minimise',head);minimise.type='button';
         const actions=add('div');actions.className='wpu-setup-actions';
         const saveButton=add('button','Save and reload',actions);saveButton.type='button';
@@ -246,7 +246,7 @@ try {
             }
         } catch (error) {
             reveal();
-            console.error('WP+ 4.4 startup:', error);
+            console.error('mWP startup:', error);
         }
     }
 
@@ -258,7 +258,7 @@ try {
 if(location.hostname!=='forums.whirlpool.net.au'||window.__wpUnified)return;
 
 if(window.__wpModern||window.__wpReading||document.getElementById('wpe-controls')){
-    console.warn('WP+: Disable older scripts before enabling Unified Edition.');
+    console.warn('mWP: Disable older scripts before enabling Unified Edition.');
     return;
 }
 
@@ -2187,13 +2187,13 @@ function navigation(){
     const n=make('div');
     n.id='wpm-nav';
     n.setAttribute('role','navigation');
-    n.setAttribute('aria-label','WP+ navigation');
+    n.setAttribute('aria-label','mWP navigation');
 
     n.append(
         modernButton('home','Home',dashboardHome),
         modernButton('history','Recent Activity',()=>location.assign('/user/'+MY_ID)),
         modernButton('mail','Whims',()=>location.assign(destination(/^(?:whims|private messages)$/i,'/forum/1'))),
-        modernButton('settings','WP+',openWP)
+        modernButton('settings','mWP',openWP)
     );
     n.lastElementChild.classList.add('wpu-launch');
 
@@ -2931,7 +2931,7 @@ function modernSettings(){
 }
 
 function clearReadingHistory(){
-    if(!confirm('Clear all WP+ reading positions?'))return;
+    if(!confirm('Clear all mWP reading positions?'))return;
     suspendReading();
     if(!write(HISTORY,{})){alert('Unable to clear reading history.');return;}
     previous=null;
@@ -2994,9 +2994,9 @@ function dashboardResume(){
 }
 function dashboardButton(label,symbol,fn,cls){const b=modernButton(symbol,label,fn);b.classList.add(cls);return b;}
 function renderDashboard(){
-    if(!dashboard){dashboard=make('section');dashboard.id='wph-dashboard';dashboard.setAttribute('aria-label','WP+ Personal Dashboard');document.body.append(dashboard);}
+    if(!dashboard){dashboard=make('section');dashboard.id='wph-dashboard';dashboard.setAttribute('aria-label','mWP Personal Dashboard');document.body.append(dashboard);}
     const inner=make('div',null,'wph-inner'),head=make('div',null,'wph-head');
-    const gear=dashboardButton('','settings',openWP,'wph-icon');gear.setAttribute('aria-label','WP+ settings');head.append(make('h1','Whirlpool+'),gear);
+    const gear=dashboardButton('','settings',openWP,'wph-icon');gear.setAttribute('aria-label','mWP settings');head.append(make('h1','mWP'),gear);
     inner.append(head,make('p','Your personal dashboard','wph-sub'));
     const grid=make('div',null,'wph-grid');
     for(const [label,symbol,fn] of [['Recent activity','history',()=>location.assign('/user/'+MY_ID)],['Saved posts','save',showSaved],['Resume reading','book',dashboardResume],['Whims','mail',()=>location.assign(destination(/^(?:whims|private messages)(?:\s*\(\d+\))?$/i,'/forum/1'))]])grid.append(dashboardButton(label,symbol,fn,'wph-tile'));
@@ -3017,7 +3017,7 @@ function dashboardStart(){
 }
 function dashboardSettings(){
     const section=make('section');section.id='wph-settings';section.append(make('h3','Personal dashboard'));
-    const row=make('label'),c=make('input');c.type='checkbox';c.checked=dashboardEnabled;c.addEventListener('change',()=>{if(write(DASH_ENABLED,c.checked)){dashboardEnabled=c.checked;if(!dashboardEnabled)closeDashboard();}else c.checked=dashboardEnabled;});row.append(c,make('span','Use WP+ dashboard as Home'));section.append(row,button('Open dashboard',()=>{$('#wpe-panel').hidden=true;renderDashboard();}));return section;
+    const row=make('label'),c=make('input');c.type='checkbox';c.checked=dashboardEnabled;c.addEventListener('change',()=>{if(write(DASH_ENABLED,c.checked)){dashboardEnabled=c.checked;if(!dashboardEnabled)closeDashboard();}else c.checked=dashboardEnabled;});row.append(c,make('span','Use mWP dashboard as Home'));section.append(row,button('Open dashboard',()=>{$('#wpe-panel').hidden=true;renderDashboard();}));return section;
 }
 // Move existing buttons; keep their actual handlers and original containers as fallback.
 let compactRow=null;
@@ -3688,11 +3688,11 @@ function importExtras(data){
 }
 
 // ==========================================
-// UNIFIED WP+ SETTINGS MENU
+// UNIFIED mWP SETTINGS MENU
 // ==========================================
 
 // SOFTWARE UPDATES — live GitHub releases only.
-const WP_UPDATE_VERSION='1.0.2-beta.8';
+const WP_UPDATE_VERSION='1.0.2-beta.9';
 const WP_UPDATE_INSTALL='https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js';
 const WP_UPDATE_RELEASE='https://github.com/Reecethegeese/Whirlpool-Mobile/blob/soul-installer-test/experimental/Whirlpool-Mobile-Personal-Headers.user.js';
 const WP_UPDATE_API='https://api.github.com/repos/Reecethegeese/Whirlpool-Mobile/releases?per_page=20';
@@ -3717,7 +3717,7 @@ function wpUpdateDot(){
     const available=wpUpdateNewer(wpUpdateCache.version);
     for(const b of $$('.wpu-launch')){
         b.classList.toggle('wpu-new',available);
-        b.setAttribute('aria-label',available?'WP+ settings — update available':'WP+ settings');
+        b.setAttribute('aria-label',available?'mWP settings — update available':'mWP settings');
     }
 }
 function wpUpdateRender(){
@@ -3775,7 +3775,7 @@ async function wpUpdateCheck(manual=false){
 }
 function wpUpdateSettings(){
     const section=make('section');section.id='wpu-settings';
-    section.append(make('h3','Software updates'),make('small','Installed: Personal Headers — v1.0.2-beta.8'));
+    section.append(make('h3','Software updates'),make('small','Installed: mWP — v1.0.2-beta.9'));
     const status=make('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const lastChecked=make('small');
     const check=button('Check for updates',()=>wpUpdateCheck(true));
@@ -3937,7 +3937,7 @@ function menu(){
     panel.hidden=true;
 
     const box=make('div',null,'wpe-box');
-    box.append(make('h2','Whirlpool+ Mobile — Public Beta 4.4'),wpUpdateSettings());
+    box.append(make('h2','mWP'),wpUpdateSettings());
 
     const fields={};
 
@@ -4172,7 +4172,7 @@ function menu(){
     heading('Backup & Restore');
     const backupHeading=box.lastElementChild;
 
-    note('Back up WP+ preferences, pinned discussions, saved post links and reading positions. Older backups remain compatible. Private draft text stays local and is not exported.');
+    note('Back up mWP preferences, pinned discussions, saved post links and reading positions. Older backups remain compatible. Private draft text stays local and is not exported.');
 
     const backup=make('textarea');
     backup.rows=5;
@@ -4245,7 +4245,7 @@ function menu(){
             !validUsers(data.settings.fav)||
             !validTheme(data.theme)){
 
-            alert('This is not a valid Whirlpool Enhanced backup.');
+            alert('This is not a valid mWP backup.');
             return;
         }
 
@@ -4368,7 +4368,7 @@ function menu(){
         );
     }
 
-    bar.append(button('⚙ WP+',()=>{
+    bar.append(button('⚙ mWP',()=>{
         panel.hidden=!panel.hidden;
     }));
 
@@ -5588,7 +5588,7 @@ if (wpLayoutEnabled('swipePages')&&location.pathname.startsWith('/thread/')) {
             );
         }
 
-        // Reapply after Whirlpool and WP+
+        // Reapply after Whirlpool and mWP
         // have finished changing the layout.
 
         for (const delay of [
@@ -6368,14 +6368,14 @@ html body #wpg-dialog button:focus-visible,html body button.wpg-trigger:focus-vi
                 d.showModal(); trigger.setAttribute('aria-expanded','true');
                 const selected = $('.wpg-option[aria-pressed=true]:not(:disabled)',d);
                 if(selected){selected.focus({preventScroll:true}); selected.scrollIntoView({block:'nearest'});}
-            } catch (error) { fallback(); console.warn('WP+ Group Selector:',error); }
+            } catch (error) { fallback(); console.warn('mWP Group Selector:',error); }
         }
         try {
             (document.head || document.documentElement).append(style);
             sync(); select.before(trigger);
             select.classList.add('wpg-native'); go.classList.add('wpg-native');
             select.addEventListener('change',sync);
-        } catch (error) { fallback(); console.warn('WP+ Group Selector:',error); }
+        } catch (error) { fallback(); console.warn('mWP Group Selector:',error); }
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',start,{once:true});
     else start();
@@ -6738,7 +6738,7 @@ html body #wpg-dialog button:focus-visible,html body button.wpg-trigger:focus-vi
     }
 })();
 } catch (error) {
- console.error("WP+ Consolidated: Settings-Cleanup",error);
+ console.error("mWP Consolidated: Settings-Cleanup",error);
 }
 
 
@@ -6796,11 +6796,11 @@ if(wpLayoutEnabled('originalHomepage')) try {
                 (inHeader&&/logo|brand/i.test(a.id+' '+a.className));
         }catch{return false;}
     }
-    // Capture on window, before native or WP+ element click handlers.
+    // Capture on window, before native or mWP element click handlers.
     window.addEventListener('click',e=>{
         const t=e.target;
         if(t?.closest?.('#wpm-nav,#wph-settings,#wpe-panel,#wpe-controls')){
-            // Explicit WP+ actions are allowed to open the dashboard.
+            // Explicit mWP actions are allowed to open the dashboard.
             if(native)allowDashboard();
             return;
         }
@@ -6817,7 +6817,7 @@ if(wpLayoutEnabled('originalHomepage')) try {
     },true);
 })();
 } catch (error) {
- console.error("WP+ Consolidated: Original-Homepage",error);
+ console.error("mWP Consolidated: Original-Homepage",error);
 }
 
 function startCompanions(){
@@ -6959,7 +6959,7 @@ const failures=new WeakMap();
 function fail(post,reason){
  if(failures.get(post)===reason)return;
  failures.set(post,reason);
- console.debug('WP+ footer fallback:',reason);
+ console.debug('mWP footer fallback:',reason);
 }
 const states=new WeakMap();
 function clear(post){
@@ -7070,7 +7070,7 @@ function start(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 } catch (error) {
- console.error("WP+ Consolidated: Post-Footer",error);
+ console.error("mWP Consolidated: Post-Footer",error);
 }
 
 
@@ -7086,7 +7086,7 @@ const mk=(tag,t,c)=>{const e=document.createElement(tag);if(t!=null)e.textConten
 const normal=s=>String(s||'').replace(/\s+/g,' ').trim();
 // Move the original controls, preserving their URLs and event handlers.
 // The side controls are siblings of the pagination bar, not its children:
-// WP+ may rebuild the five pagination buttons to correct the page count.
+// mWP may rebuild the five pagination buttons to correct the page count.
 let layout=null;
 function controlLabel(e){return normal(e.value||e.textContent);}
 function directChild(node,row){while(node&&node.parentElement!==row)node=node.parentElement;return node;}
@@ -7146,13 +7146,13 @@ function arrange(){
         if(control.form&&!node.contains(control.form))return;
         if($$('a[href],button,input,select,textarea',node).some(e=>e!==control&&e.getClientRects().length))return;
     }
-    // The known WP+ Back button has a compact slot. Unknown actions still trigger safe fallback.
+    // The known mWP Back button has a compact slot. Unknown actions still trigger safe fallback.
     if(candidates.some(e=>!controls.includes(e)))return;
     const top=mk('div',null,'wps-preview-top');
     const outer=mk('div',null,'wps-nav-row'),left=mk('div',null,'wps-nav-side wps-nav-left'),right=mk('div',null,'wps-nav-side wps-nav-right');
     const topLeft=mk('div',null,'wps-nav-side wps-preview-top-left'),topRight=mk('div',null,'wps-nav-side wps-preview-top-right');
-    const moves=nodes.map((node,i)=>[node,document.createComment('WP+ original action '+i)]);
-    const barMarker=document.createComment('WP+ original pagination position');
+    const moves=nodes.map((node,i)=>[node,document.createComment('mWP original action '+i)]);
+    const barMarker=document.createComment('mWP original pagination position');
     for(const [node,marker] of moves)node.before(marker);
     bar.before(barMarker);
     row.classList.add('wps-preview-toolbar');
@@ -7160,7 +7160,7 @@ function arrange(){
     watch.classList.add('wps-side-watch');saved.classList.add('wps-side-saved');
     pin.classList.add('wps-preview-pin');reply.classList.add('wps-preview-reply');
     // All four controls remain descendants of the original .wpx-actions,
-    // so main WP+ continues to find its pin and saved controls.
+    // so main mWP continues to find its pin and saved controls.
     row.append(top,outer);top.append(topLeft,topRight);
     if(back){topLeft.classList.add('wps-with-back');topLeft.append(nodes[4]);}
     topLeft.append(nodes[0]);topRight.append(nodes[3]);
@@ -7222,7 +7222,7 @@ html body .wps-preview-toolbar .wps-preview-top .wps-preview-reply{background:tr
 `;
 (document.head||document.documentElement).append(style);
 function startLayout(){
-    // Bounded retries allow the main WP+ build to construct/repair its controls.
+    // Bounded retries allow the main mWP build to construct/repair its controls.
     [0,100,350,800,1500,2200,3500].forEach(ms=>setTimeout(scheduleLayout,ms));
     window.addEventListener('resize',scheduleLayout,{passive:true});
     window.addEventListener('pageshow',scheduleLayout);
@@ -7230,7 +7230,7 @@ function startLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startLayout,{once:true});else startLayout();
 })();
 } catch (error) {
- console.error('WP+ thread toolbar:',error);
+ console.error('mWP thread toolbar:',error);
 }
 
 
@@ -7383,7 +7383,7 @@ if(wpLayoutEnabled('dayBubbles')) try {
     [100,350,800,1500].forEach(ms=>setTimeout(schedule,ms));
 })();
 } catch (error) {
- console.error("WP+ Consolidated: Day-Bubbles",error);
+ console.error("mWP Consolidated: Day-Bubbles",error);
 }
 
 
@@ -7567,7 +7567,7 @@ if(wpLayoutEnabled('alignedActivity')) try {
         if(!data.length)return;
         table.classList.add('wpra-align-table');
         // Reserve a shared pin gutter only on lists that actually contain pins.
-        // Re-evaluated on each pass, including when WP+ inserts pins after load.
+        // Re-evaluated on each pass, including when mWP inserts pins after load.
         const hasPins=data.some(({title})=>!!title.closest('td,th')?.querySelector('button.wph-pin[data-wph-pin]'));
         table.classList.toggle('wpct-has-pins',hasPins);
         const titlePadding=hasPins?'32px':'10px';
@@ -7623,7 +7623,7 @@ if(wpLayoutEnabled('alignedActivity')) try {
                 }
             }
             for(const links of cell.querySelectorAll('.wpa-thread-links')){
-                // Main WP+ wraps the native links in a flex block. Keep that
+                // Main mWP wraps the native links in a flex block. Keep that
                 // wrapper and its original links/pin, but let it flow inline.
                 set(links,'display','inline');set(links,'clear','none');
                 set(links,'float','none');set(links,'width','auto');
@@ -7684,7 +7684,7 @@ if(wpLayoutEnabled('alignedActivity')) try {
     [100,250,500,1000,1500,2500].forEach(ms=>setTimeout(schedule,ms));
 })();
 } catch (error) {
- console.error("WP+ Consolidated: Centred-Category-Headings",error);
+ console.error("mWP Consolidated: Centred-Category-Headings",error);
 }
 
 
@@ -7810,7 +7810,7 @@ if(wpLayoutEnabled('combinedReplies')) try {
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 } catch (error) {
- console.error("WP+ Consolidated: Combined-Replies",error);
+ console.error("mWP Consolidated: Combined-Replies",error);
 }
 
 
@@ -7975,7 +7975,7 @@ if(wpLayoutEnabled('modernProfile')) try {
         for(const node of target.querySelectorAll('[id]')) node.removeAttribute('id');
     }
     function username(){
-        // Read the existing WP+ setup identity, only for the matching profile.
+        // Read the existing mWP setup identity, only for the matching profile.
         // Never guess a username from navigation links.
         try {
             const identity=JSON.parse(localStorage.getItem('wpmPublic_v1:identity'));
@@ -8134,7 +8134,7 @@ if(wpLayoutEnabled('modernProfile')) try {
     [0,100,350,800,1500,2500].forEach(ms=>setTimeout(schedule,ms));
 })();
 } catch (error) {
- console.error("WP+ Consolidated: Recent-Activity",error);
+ console.error("mWP Consolidated: Recent-Activity",error);
 }
 
 
@@ -8230,7 +8230,7 @@ if(wpLayoutEnabled('alignedActivity')) try {
     [0, 100, 350, 800, 1500, 2500].forEach(ms => setTimeout(schedule, ms));
 })();
 } catch (error) {
- console.error("WP+ Consolidated: Left-Pin",error);
+ console.error("mWP Consolidated: Left-Pin",error);
 }
 
 }
@@ -8543,7 +8543,7 @@ function open(){
   'Archive HTML is parsed in an inert template, not inserted into the live page. No embedded archive media or scripts are intentionally loaded or executed.',
   'The search cache is not saved permanently and is discarded when the page is unloaded.'
  ])limits.append(mk('li',item));
- aboutPanel.append(limits,mk('p','These safeguards reduce request volume. Archive search is an experimental, limited trial and may be removed at Whirlpool\'s request. Whirlpool+ is not an official Whirlpool product.'));
+ aboutPanel.append(limits,mk('p','These safeguards reduce request volume. Archive search is an experimental, limited trial and may be removed at Whirlpool\'s request. mWP is not an official Whirlpool product.'));
  status=mk('p','');status.setAttribute('role','status');
  results=mk('div',null,'wpa-archive-results');
  const fixedHead=mk('div',null,'wpa-fixed-head');fixedHead.append(grip,head);
@@ -8889,7 +8889,7 @@ function run(){
       p.classList.add('wpm-aura-wide-parent');
     }
     // Set the actual flex row and its auto margin at inline priority,
-    // so other WP+ or native rules cannot override the alignment.
+    // so other mWP or native rules cannot override the alignment.
     const right=row.querySelector('.wpm-mod-stack')||aura;
     if(right.parentElement===row){
       right.style.setProperty('margin-left','auto','important');
