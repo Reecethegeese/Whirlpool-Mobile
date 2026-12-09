@@ -47,7 +47,7 @@
     function restore(post){
         const wrap=q(post,'.mwp-rf-actions');
         if(wrap){const bar=q(wrap,'.wpm-toolbar');if(bar)post.append(bar);wrap.remove();}
-        post.classList.remove('mwp-rf-fixed');
+        if(post.classList.contains('mwp-rf-fixed'))post.classList.remove('mwp-rf-fixed');
     }
     function scan(){
         const prefs=settings();
@@ -60,7 +60,7 @@
             const herring=native.find(e=>label(e)==='herring'||/^herring$/i.test(e.title||'')||/^herring$/i.test(e.getAttribute('aria-label')||''));
             const reply=native.some(e=>label(e)==='reply');
             if(!herring||reply){restore(post);continue;}
-            post.classList.add('mwp-rf-fixed');
+            if(!post.classList.contains('mwp-rf-fixed'))post.classList.add('mwp-rf-fixed');
             const url=postURL(post,footer);
             let wrap=q(footer,'.mwp-rf-actions');
             const existing=all(post,'.wpm-toolbar').find(e=>e.closest('.reply')===post);
