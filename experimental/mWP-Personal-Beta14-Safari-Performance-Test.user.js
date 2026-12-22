@@ -8669,7 +8669,7 @@ new MutationObserver(rs=>{if(rs.some(r=>Array.from(r.addedNodes).some(n=>n.nodeT
 // Parse the embedded artwork only after the first page scan, keeping the large
 // artwork map out of the initial JavaScript parse/compile workload.
 const decodeArtwork=()=>{
- try{artwork=JSON.parse(artworkPayload);schedule();}
+ try{artwork=JSON.parse(artworkPayload);generation++;schedule();}
  catch(error){console.warn('[mWP] Avatar artwork could not be decoded',error);}
 };
 if('requestIdleCallback' in window)requestIdleCallback(decodeArtwork,{timeout:3000});
