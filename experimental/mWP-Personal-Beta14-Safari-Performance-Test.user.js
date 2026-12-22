@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name mWP Personal Beta 14 Safari Performance Test
-// @version 1.0.2-beta.16
+// @version 1.0.2-beta.17
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/mWP-beta14-safari-performance-test/experimental/mWP-Personal-Beta14-Safari-Performance-Test.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/mWP-beta14-safari-performance-test/experimental/mWP-Personal-Beta14-Safari-Performance-Test.user.js
 // @match https://forums.whirlpool.net.au/*
@@ -8666,14 +8666,13 @@ if(id){const select=el('select');for(const g of ['All avatars',...Object.keys(gr
 document.body.append(overlay);x.focus()}
 window.__wpOpenAvatarSettings=()=>open(null,'');document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay)close()});
 new MutationObserver(rs=>{if(rs.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches('.reply,.replyuser,.wpcu-row,.wpm-avatar')||n.querySelector('.reply,.replyuser,.wpm-avatar')))))schedule()}).observe(document.body,{childList:true,subtree:true});schedule();
-// Parse the embedded artwork only after the first page scan, keeping the large
-// artwork map out of the initial JavaScript parse/compile workload.
+// Begin parsing the embedded artwork immediately after this module's
+// current task, rather than waiting for an idle callback on busy long threads.
 const decodeArtwork=()=>{
  try{artwork=JSON.parse(artworkPayload);generation++;schedule();}
  catch(error){console.warn('[mWP] Avatar artwork could not be decoded',error);}
 };
-if('requestIdleCallback' in window)requestIdleCallback(decodeArtwork,{timeout:3000});
-else setTimeout(decodeArtwork,1500);
+setTimeout(decodeArtwork,0);
 })();
 
 }
