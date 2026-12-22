@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name mWP Personal Beta 14 Safari Performance Test
-// @version 1.0.2-beta.15
+// @version 1.0.2-beta.16
 // @updateURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/mWP-beta14-safari-performance-test/experimental/mWP-Personal-Beta14-Safari-Performance-Test.user.js
 // @downloadURL https://raw.githubusercontent.com/Reecethegeese/Whirlpool-Mobile/mWP-beta14-safari-performance-test/experimental/mWP-Personal-Beta14-Safari-Performance-Test.user.js
 // @match https://forums.whirlpool.net.au/*
