@@ -82,9 +82,12 @@
 
             // Whirlpool external-source quote syntax renders orange after posting.
             const quote = "['" + raw + "']";
-            const before = editor.value;
+            const start = Number.isInteger(editor.selectionStart) ? editor.selectionStart : editor.value.length;
+            const end = Number.isInteger(editor.selectionEnd) ? editor.selectionEnd : start;
+            const before = editor.value.slice(0, start);
+            const after = editor.value.slice(end);
             const prefix = before && !before.endsWith('\n') ? '\n\n' : '';
-            const suffix = quoteField.value && editor.selectionStart === editor.selectionEnd ? '\n\n' : '';
+            const suffix = after && !after.startsWith('\n') ? '\n\n' : '';
             insertAtCursor(editor, prefix + quote + suffix);
 
             // Clear the native Quotify field so Whirlpool does not append a duplicate on submit.
